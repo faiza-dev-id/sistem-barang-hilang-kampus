@@ -1,5 +1,9 @@
+import service.DataStore;
+
 public class Main {
     public static void main(String[] args) {
-        System.out.println("Hello World");
+        DataStore data = DataStore.getInstance();
+        System.out.println("Sistem Barang Hilang dan Temuan Kampus siap dijalankan");
+        System.out.println("ID laporan pertama: " + data.buatIdLaporan());
     }
 }
