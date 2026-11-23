@@ -1,19 +1,35 @@
 package model;
 
+import exception.SistemException;
+import service.PenyimpananService;
+
+import java.util.List;
+
 public class Petugas extends User {
 
-    public Petugas(int idUser, String nama, String email, String password,
-                   String noTelepon, String noIdentitas) {
-        super(idUser, nama, email, password, Peran.PETUGAS, noTelepon, noIdentitas);
+    public Petugas(int idUser, String nama, String email, String passwordHash, String noTelepon, String noIdentitas) {
+        super(idUser, nama, email, passwordHash, Peran.PETUGAS, noTelepon, noIdentitas);
+    }
+
+    public Petugas(String nama, String email, String passwordBiasa, String noTelepon, String noIdentitas) {
+        super(nama, email, passwordBiasa, Peran.PETUGAS, noTelepon, noIdentitas);
     }
 
     @Override
-    public void prosesLaporan() {
-        // Petugas: menerima barang temuan secara fisik dan menyerahkannya.
-        // TODO: lengkapi
+    public String prosesLaporan() {
+        return "Petugas menerima barang temuan secara fisik, menyimpannya, dan menyerahkannya kepada pemilik";
     }
 
-    public void lihatBarangSimpanan() { /* TODO */ }
-    public void catatPenerimaan() { /* TODO */ }
-    public void catatPenyerahan() { /* TODO: periksa identitas dulu */ }
+    public List<PenyimpananBarang> lihatBarangSimpanan() throws SistemException {
+        return new PenyimpananService().getBarangTersimpan();
+    }
+
+    public PenyimpananBarang catatPenerimaan(int idLaporanTemuan, String lokasiPenyimpanan) throws SistemException {
+        return new PenyimpananService().catatPenerimaan(getIdUser(), idLaporanTemuan, lokasiPenyimpanan);
+    }
+
+    // Identitas pengambil harus diperiksa dulu; hasilnya dikirim sebagai identitasSesuai.
+    public boolean catatPenyerahan(int idKlaim, boolean identitasSesuai) throws SistemException {
+        return new PenyimpananService().catatPenyerahan(getIdUser(), idKlaim, identitasSesuai);
+    }
 }

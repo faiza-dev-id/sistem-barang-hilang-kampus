@@ -1,4 +1,167 @@
 package view;
 
-public class LoginForm {
+import model.Admin;
+import model.Pelapor;
+import model.Petugas;
+import model.User;
+import service.AuthService;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
+
+// Halaman login. Setelah berhasil, membuka jendela sesuai peran pengguna.
+public class LoginForm extends JFrame {
+
+    private final AuthService auth = new AuthService();
+    private final JTextField txtEmail = Tema.isian(new JTextField(22));
+    private final JPasswordField txtPassword = Tema.isian(new JPasswordField(22));
+    private final JLabel pesan = new JLabel(" ");
+
+    public LoginForm() {
+        super("Login - Sistem Barang Hilang dan Temuan Kampus");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setResizable(false);
+        setLayout(new GridLayout(1, 2));
+        add(buatSisiKiri());
+        add(buatSisiKanan());
+        setSize(880, 520);
+        setLocationRelativeTo(null);
+    }
+
+    private JPanel buatSisiKiri() {
+        JPanel p = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g0) {
+                Graphics2D g = (Graphics2D) g0.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setPaint(new GradientPaint(0, 0, Tema.TEAL_GELAP, getWidth(), getHeight(), Tema.TEAL_TERANG));
+                g.fillRect(0, 0, getWidth(), getHeight());
+                g.setColor(new Color(232, 162, 58, 70));
+                g.fillOval(-80, getHeight() - 190, 300, 300);
+                g.setColor(new Color(255, 255, 255, 28));
+                g.fillOval(getWidth() - 150, -90, 260, 260);
+                g.setColor(Tema.AMBER);
+                g.fillRoundRect(48, 150, 56, 6, 6, 6);
+                g.dispose();
+            }
+        };
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        p.setBorder(BorderFactory.createEmptyBorder(48, 48, 48, 40));
+        JLabel a = new JLabel("Sistem Informasi");
+        a.setFont(new Font("Segoe UI", Font.PLAIN, 20));
+        a.setForeground(Tema.AMBER_PUDAR);
+        JLabel b = new JLabel("<html>Barang Hilang<br>dan Temuan Kampus</html>");
+        b.setFont(new Font("Segoe UI", Font.BOLD, 30));
+        b.setForeground(Color.WHITE);
+        JLabel c = new JLabel("<html>Laporkan, cari, dan klaim barang yang hilang<br>atau ditemukan di lingkungan kampus<br>dengan proses yang tercatat dan dapat ditelusuri.</html>");
+        c.setFont(Tema.HURUF.deriveFont(14f));
+        c.setForeground(new Color(0xD5ECEA));
+        p.add(Box.createVerticalStrut(30));
+        p.add(a);
+        p.add(Box.createVerticalStrut(8));
+        p.add(b);
+        p.add(Box.createVerticalStrut(46));
+        p.add(c);
+        return p;
+    }
+
+    private JPanel buatSisiKanan() {
+        JPanel p = new JPanel();
+        p.setBackground(Color.WHITE);
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        p.setBorder(BorderFactory.createEmptyBorder(52, 52, 30, 52));
+
+        JLabel judul = new JLabel("Masuk");
+        judul.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        judul.setForeground(Tema.TEAL_GELAP);
+        JLabel sub = Tema.subjudul("Gunakan akun yang diberikan Admin");
+        p.add(judul);
+        p.add(Box.createVerticalStrut(4));
+        p.add(sub);
+        p.add(Box.createVerticalStrut(24));
+
+        p.add(Tema.label("Email"));
+        p.add(Box.createVerticalStrut(5));
+        p.add(rata(txtEmail));
+        p.add(Box.createVerticalStrut(14));
+        p.add(Tema.label("Password"));
+        p.add(Box.createVerticalStrut(5));
+        p.add(rata(txtPassword));
+        p.add(Box.createVerticalStrut(6));
+        pesan.setForeground(Tema.BAHAYA);
+        pesan.setFont(Tema.HURUF_KECIL);
+        p.add(pesan);
+        p.add(Box.createVerticalStrut(8));
+
+        JButton masuk = Tema.utama("Masuk", e -> login());
+        masuk.setAlignmentX(LEFT_ALIGNMENT);
+        masuk.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        p.add(masuk);
+        getRootPane().setDefaultButton(masuk);
+
+        p.add(Box.createVerticalStrut(26));
+        JLabel contoh = new JLabel("Akun contoh (klik untuk mengisi):");
+        contoh.setFont(Tema.HURUF_KECIL);
+        contoh.setForeground(Tema.TEKS_REDUP);
+        contoh.setAlignmentX(LEFT_ALIGNMENT);
+        p.add(contoh);
+        p.add(Box.createVerticalStrut(6));
+        JPanel pilih = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        pilih.setOpaque(false);
+        pilih.setAlignmentX(LEFT_ALIGNMENT);
+        pilih.add(Tema.sekunder("Admin", e -> isi("admin@usu.ac.id", "admin123")));
+        pilih.add(Tema.sekunder("Petugas", e -> isi("petugas@usu.ac.id", "petugas123")));
+        pilih.add(Tema.sekunder("Pelapor", e -> isi("pelapor@usu.ac.id", "pelapor123")));
+        p.add(pilih);
+        p.add(Box.createVerticalGlue());
+        return p;
+    }
+
+    private javax.swing.JComponent rata(javax.swing.JComponent c) {
+        c.setAlignmentX(LEFT_ALIGNMENT);
+        c.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        return c;
+    }
+
+    private void isi(String email, String password) {
+        txtEmail.setText(email);
+        txtPassword.setText(password);
+        pesan.setText(" ");
+    }
+
+    private void login() {
+        User[] hasil = new User[1];
+        if (!UiUtil.jalankan(this, () -> hasil[0] = auth.login(txtEmail.getText(), new String(txtPassword.getPassword())))) {
+            return;
+        }
+        User user = hasil[0];
+        if (user == null) {
+            pesan.setText("Email atau password salah.");
+            txtPassword.setText("");
+            return;
+        }
+        dispose();
+        BaseFrame frame;
+        if (user instanceof Admin) frame = new AdminFrame((Admin) user, auth);
+        else if (user instanceof Petugas) frame = new PetugasFrame((Petugas) user, auth);
+        else frame = new PelaporFrame((Pelapor) user, auth);
+        frame.setVisible(true);
+    }
 }

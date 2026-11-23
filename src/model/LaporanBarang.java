@@ -1,25 +1,25 @@
 package model;
 
-import service.DataStore;
-import service.RiwayatService;
-
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 // Kelas abstrak: induk dari LaporanHilang dan LaporanTemuan.
 public abstract class LaporanBarang {
     private int idLaporan;
-    private int idUser;
-    private int idKategori;
-    private String namaBarang;
-    private String deskripsi;
-    private String lokasi;
-    private LocalDateTime waktuKejadian;
-    private String foto;
+    private final int idUser;
+    private final int idKategori;
+    private final String namaBarang;
+    private final String deskripsi;
+    private final String lokasi;
+    private final LocalDateTime waktuKejadian;
+    private final String foto;
     private StatusLaporan statusLaporan = StatusLaporan.MENUNGGU_VERIFIKASI;
+    // Laporan barang hilang dinyatakan selesai setelah barangnya dikembalikan kepada pemilik.
+    private boolean selesai = false;
 
-    public LaporanBarang(int idLaporan, int idUser, int idKategori, String namaBarang,
-                         String deskripsi, String lokasi, LocalDateTime waktuKejadian,
-                         String foto) {
+    // Constructor 1: data dari database.
+    protected LaporanBarang(int idLaporan, int idUser, int idKategori, String namaBarang,
+                            String deskripsi, String lokasi, LocalDateTime waktuKejadian, String foto) {
         this.idLaporan = idLaporan;
         this.idUser = idUser;
         this.idKategori = idKategori;
@@ -30,49 +30,19 @@ public abstract class LaporanBarang {
         this.foto = foto;
     }
 
+    // Constructor 2 (overloading): laporan baru tanpa id.
+    protected LaporanBarang(int idUser, int idKategori, String namaBarang,
+                            String deskripsi, String lokasi, LocalDateTime waktuKejadian, String foto) {
+        this(0, idUser, idKategori, namaBarang, deskripsi, lokasi, waktuKejadian, foto);
+    }
+
     // Polymorphism: tiap jenis laporan berperilaku berbeda.
     public abstract JenisLaporan getJenisLaporan();
     public abstract boolean perluPenerimaanFisik();
-
-    public void simpanLaporan() {
-        if (namaBarang == null || namaBarang.trim().isEmpty()) {
-            throw new IllegalArgumentException("Nama barang wajib diisi");
-        }
-        if (lokasi == null || lokasi.trim().isEmpty()) {
-            throw new IllegalArgumentException("Lokasi wajib diisi");
-        }
-        if (waktuKejadian == null) {
-            throw new IllegalArgumentException("Waktu kejadian wajib diisi");
-        }
-        if (!kategoriAda()) {
-            throw new IllegalArgumentException("Kategori tidak ditemukan");
-        }
-
-        DataStore data = DataStore.getInstance();
-        if (data.getDaftarLaporan().contains(this)) {
-            throw new IllegalStateException("Laporan sudah tersimpan");
-        }
-        statusLaporan = StatusLaporan.MENUNGGU_VERIFIKASI;
-        data.getDaftarLaporan().add(this);
-        new RiwayatService().catat(idLaporan,
-                "Laporan " + getJenisLaporan() + " dibuat dengan status " + statusLaporan);
-    }
-
-    public void ubahStatus(StatusLaporan statusBaru) {
-        this.statusLaporan = statusBaru;
-        // TODO: catat Riwayat (dikerjakan bersama RiwayatService)
-    }
-
-    private boolean kategoriAda() {
-        for (Kategori k : DataStore.getInstance().getDaftarKategori()) {
-            if (k.getIdKategori() == idKategori) {
-                return true;
-            }
-        }
-        return false;
-    }
+    public abstract String ringkasan();
 
     public int getIdLaporan() { return idLaporan; }
+    public void setIdLaporan(int idLaporan) { this.idLaporan = idLaporan; }
     public int getIdUser() { return idUser; }
     public int getIdKategori() { return idKategori; }
     public String getNamaBarang() { return namaBarang; }
@@ -81,4 +51,18 @@ public abstract class LaporanBarang {
     public LocalDateTime getWaktuKejadian() { return waktuKejadian; }
     public String getFoto() { return foto; }
     public StatusLaporan getStatusLaporan() { return statusLaporan; }
+    public void setStatusLaporan(StatusLaporan statusLaporan) { this.statusLaporan = statusLaporan; }
+    public boolean isSelesai() { return selesai; }
+    public void setSelesai(boolean selesai) { this.selesai = selesai; }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof LaporanBarang && idLaporan != 0 && idLaporan == ((LaporanBarang) o).idLaporan;
+    }
+
+    @Override
+    public int hashCode() { return Objects.hash(idLaporan); }
+
+    @Override
+    public String toString() { return "#" + idLaporan + " " + namaBarang; }
 }

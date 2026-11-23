@@ -1,33 +1,24 @@
 package service;
 
+import dao.RiwayatDao;
+import dao.Sesi;
+import exception.SistemException;
 import model.Riwayat;
 
-import java.util.ArrayList;
+import java.util.List;
 
-// Mencatat dan membaca riwayat perubahan status (use case Catat Riwayat, D6 di DFD).
-// Dipanggil oleh service lain setiap kali status laporan, klaim, atau barang berubah.
+// Membaca riwayat perubahan status. Pencatatan dilakukan service lain di dalam transaksinya (RiwayatDao.catat).
 public class RiwayatService {
 
-    private final DataStore data = DataStore.getInstance();
-
-    // Contoh: catat(5, "Laporan diverifikasi menjadi TERVERIFIKASI")
-    public Riwayat catat(int idLaporan, String deskripsiPerubahan) {
-        Riwayat riwayat = new Riwayat(data.buatIdRiwayat(), idLaporan, deskripsiPerubahan);
-        data.getDaftarRiwayat().add(riwayat);
-        return riwayat;
-    }
-
-    public ArrayList<Riwayat> getRiwayatLaporan(int idLaporan) {
-        ArrayList<Riwayat> hasil = new ArrayList<>();
-        for (Riwayat r : data.getDaftarRiwayat()) {
-            if (r.getIdLaporan() == idLaporan) {
-                hasil.add(r);
-            }
+    public List<Riwayat> getRiwayatLaporan(int idLaporan) throws SistemException {
+        try (Sesi sesi = Sesi.baca()) {
+            return new RiwayatDao(sesi.koneksi()).byLaporan(idLaporan);
         }
-        return hasil;
     }
 
-    public ArrayList<Riwayat> getSemuaRiwayat() {
-        return new ArrayList<>(data.getDaftarRiwayat());
+    public List<Riwayat> getSemuaRiwayat() throws SistemException {
+        try (Sesi sesi = Sesi.baca()) {
+            return new RiwayatDao(sesi.koneksi()).semua();
+        }
     }
 }
