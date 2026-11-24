@@ -42,9 +42,19 @@ public class Admin extends User {
         new KlaimService().tinjauUlang(getIdUser(), idKlaim, tetapValid);
     }
 
-    public User kelolaUser(Peran peran, String nama, String email, String password,
-                           String noTelepon, String noIdentitas) throws SistemException {
-        return new PenggunaService().tambah(peran, nama, email, password, noTelepon, noIdentitas);
+    public User kelolaUser(Peran peran, String nama, String email,
+                           String password, String noTelepon,
+                           String noIdentitas) throws SistemException {
+
+        return new PenggunaService().tambah(
+                this,
+                peran,
+                nama,
+                email,
+                password,
+                noTelepon,
+                noIdentitas
+        );
     }
 
     public Kategori kelolaKategori(String namaBaru) throws SistemException {
