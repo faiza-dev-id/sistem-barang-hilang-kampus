@@ -24,6 +24,7 @@ import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.BasicStroke;
 import java.awt.RenderingHints;
 
 // Halaman login. Setelah berhasil, membuka jendela sesuai peran pengguna.
@@ -41,7 +42,7 @@ public class LoginForm extends JFrame {
         setLayout(new GridLayout(1, 2));
         add(buatSisiKiri());
         add(buatSisiKanan());
-        setSize(880, 520);
+        setSize(880, 530);
         setLocationRelativeTo(null);
     }
 
@@ -51,14 +52,55 @@ public class LoginForm extends JFrame {
             protected void paintComponent(Graphics g0) {
                 Graphics2D g = (Graphics2D) g0.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g.setPaint(new GradientPaint(0, 0, Tema.TEAL_GELAP, getWidth(), getHeight(), Tema.TEAL_TERANG));
-                g.fillRect(0, 0, getWidth(), getHeight());
-                g.setColor(new Color(232, 162, 58, 70));
-                g.fillOval(-80, getHeight() - 190, 300, 300);
-                g.setColor(new Color(255, 255, 255, 28));
-                g.fillOval(getWidth() - 150, -90, 260, 260);
+                int w = getWidth(), h = getHeight();
+
+                // 1. dasar: gradien vertikal halus
+                g.setPaint(new GradientPaint(0, 0, Tema.TEAL_GELAP, 0, h, Tema.TEAL_TERANG));
+                g.fillRect(0, 0, w, h);
+
+                // 2. tekstur: garis diagonal sangat tipis
+                g.setColor(new Color(255, 255, 255, 10));
+                g.setStroke(new BasicStroke(0.5f));
+                for (int x = -h; x < w; x += 16) {
+                    g.drawLine(x, h, x + h, 0);
+                }
+
+                // 3. kaca pembesar besar di kanan bawah, gagang mentok ke kanan & terpotong setengah
+                int r = 135;                                   // lensa besar
+                int gagang = 95;                               // panjang gagang
+                double sudut = Math.toRadians(45);             // miring ke kanan bawah
+                double cos = Math.cos(sudut);
+                double sin = Math.sin(sudut);
+
+                int pangkal = r + 6;                           // titik mulai gagang dari luar bingkai
+                int ujung = pangkal + gagang;                  // panjang penuh gagang dari pusat (cx, cy)
+
+                // Titik tengah gagang dijadikan acuan agar mentok ke tepi kanan (x = w)
+                int tengahGagang = pangkal + (gagang / 2);
+                int cx = (int) (w - tengahGagang * cos);
+                int cy = (int) (h - 24 - ujung * sin);
+
+                g.setColor(new Color(255, 255, 255, 14));     // isi lensa
+                g.fillOval(cx - r, cy - r, 2 * r, 2 * r);
+
+                g.setColor(new Color(255, 255, 255, 45));
+                g.setStroke(new BasicStroke(14f));
+                g.drawOval(cx - r, cy - r, 2 * r, 2 * r);     // bingkai lensa
+
+                g.setStroke(new BasicStroke(28f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+                g.drawLine(
+                        (int) (cx + pangkal * cos),
+                        (int) (cy + pangkal * sin),
+                        (int) (cx + ujung * cos),
+                        (int) (cy + ujung * sin)
+                );
+
+                // 4. garis tegak di tepi kiri dan garis pendek di bawah judul
                 g.setColor(Tema.AMBER);
-                g.fillRoundRect(48, 150, 56, 6, 6, 6);
+                g.fillRect(0, 0, 6, h);
+                g.fillRoundRect(48, 200, 180, 6, 6, 6);
+                g.fillRoundRect(234, 200, 35, 6, 6, 6);
+                g.fillRoundRect(275, 200, 10, 6, 6, 6);
                 g.dispose();
             }
         };
@@ -91,7 +133,7 @@ public class LoginForm extends JFrame {
         JLabel judul = new JLabel("Masuk");
         judul.setFont(new Font("Segoe UI", Font.BOLD, 28));
         judul.setForeground(Tema.TEAL_GELAP);
-        JLabel sub = Tema.subjudul("Gunakan akun yang diberikan Admin");
+        JLabel sub = Tema.subjudul("Masuk dengan akun Anda, atau daftar sebagai Pelapor");
         p.add(judul);
         p.add(Box.createVerticalStrut(4));
         p.add(sub);
@@ -116,20 +158,18 @@ public class LoginForm extends JFrame {
         p.add(masuk);
         getRootPane().setDefaultButton(masuk);
 
-        p.add(Box.createVerticalStrut(26));
-        JLabel contoh = new JLabel("Akun contoh (klik untuk mengisi):");
-        contoh.setFont(Tema.HURUF_KECIL);
-        contoh.setForeground(Tema.TEKS_REDUP);
-        contoh.setAlignmentX(LEFT_ALIGNMENT);
-        p.add(contoh);
-        p.add(Box.createVerticalStrut(6));
-        JPanel pilih = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        pilih.setOpaque(false);
-        pilih.setAlignmentX(LEFT_ALIGNMENT);
-        pilih.add(Tema.sekunder("Admin", e -> isi("admin@usu.ac.id", "admin123")));
-        pilih.add(Tema.sekunder("Petugas", e -> isi("petugas@usu.ac.id", "petugas123")));
-        pilih.add(Tema.sekunder("Pelapor", e -> isi("pelapor@usu.ac.id", "pelapor123")));
-        p.add(pilih);
+        p.add(Box.createVerticalStrut(14));
+        JPanel barisDaftar = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        barisDaftar.setOpaque(false);
+        barisDaftar.setAlignmentX(LEFT_ALIGNMENT);
+        barisDaftar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
+        JLabel belum = new JLabel("Belum punya akun?  ");
+        belum.setFont(Tema.HURUF_KECIL);
+        belum.setForeground(Tema.TEKS_REDUP);
+        barisDaftar.add(belum);
+        barisDaftar.add(Tema.sekunder("Daftar sebagai Pelapor", e -> bukaDaftar()));
+        p.add(barisDaftar);
+
         p.add(Box.createVerticalGlue());
         return p;
     }
@@ -140,10 +180,18 @@ public class LoginForm extends JFrame {
         return c;
     }
 
-    private void isi(String email, String password) {
-        txtEmail.setText(email);
-        txtPassword.setText(password);
-        pesan.setText(" ");
+    // Membuka dialog pendaftaran; jika berhasil, email baru langsung terisi di kolom login.
+    private void bukaDaftar() {
+        DaftarForm form = new DaftarForm(this, auth);
+        form.setVisible(true); // dialog modal: berhenti di sini sampai ditutup
+        String email = form.getEmailTerdaftar();
+        if (email != null) {
+            txtEmail.setText(email);
+            txtPassword.setText("");
+            pesan.setForeground(Tema.TEAL_GELAP);
+            pesan.setText("Akun dibuat. Silakan masuk.");
+            txtPassword.requestFocusInWindow();
+        }
     }
 
     private void login() {
@@ -153,6 +201,7 @@ public class LoginForm extends JFrame {
         }
         User user = hasil[0];
         if (user == null) {
+            pesan.setForeground(Tema.BAHAYA);
             pesan.setText("Email atau password salah.");
             txtPassword.setText("");
             return;
