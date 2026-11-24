@@ -302,7 +302,8 @@ public class AdminFrame extends BaseFrame {
                     admin.kelolaUser((Peran) peran.getSelectedItem(), nama.getText(), email.getText(), pw,
                             telp.getText(), noId.getText());
                 } else {
-                    penggunaService.ubah(user.getIdUser(), nama.getText(), email.getText(), pw, telp.getText(), noId.getText());
+                    penggunaService.ubah(admin, user.getIdUser(), nama.getText(),
+                            email.getText(), pw, telp.getText(), noId.getText());
                 }
                 refresh();
             });
@@ -312,7 +313,7 @@ public class AdminFrame extends BaseFrame {
             int id = UiUtil.pilihId(this, tabel);
             if (id < 0 || !UiUtil.konfirmasi(this, "Hapus pengguna ini?")) return;
             UiUtil.jalankan(this, () -> {
-                penggunaService.hapus(id, admin.getIdUser());
+                penggunaService.hapus(admin, id);
                 refresh();
             });
         }
@@ -321,7 +322,7 @@ public class AdminFrame extends BaseFrame {
         public void refresh() {
             UiUtil.jalankan(this, () -> {
                 ArrayList<Object[]> baris = new ArrayList<>();
-                for (User u : penggunaService.getSemua()) {
+                for (User u : penggunaService.getSemua(admin)) {
                     baris.add(new Object[]{u.getIdUser(), u.getNama(), u.getEmail(), u.getPeran(), u.getNoTelepon(), u.getNoIdentitas()});
                 }
                 UiUtil.isi(tabel, baris);

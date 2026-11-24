@@ -23,8 +23,12 @@ import java.util.List;
 // Pengelolaan data pengguna dan profil (proses 1.0 di DFD).
 public class PenggunaService {
 
-    public User tambah(Peran peran, String nama, String email, String password,
-                       String noTelepon, String noIdentitas) throws SistemException {
+    public User tambah(User pelaku, Peran peran, String nama, String email,
+                       String password, String noTelepon,
+                       String noIdentitas) throws SistemException {
+        if (pelaku == null || pelaku.getPeran() != Peran.ADMIN) {
+            throw new ValidasiException("Akses ditolak. Hanya Admin yang dapat menambahkan pengguna.");
+        }
         String namaBersih = periksaIsian(nama, email, noTelepon, noIdentitas);
         Validasi.password(password);
         try (Sesi sesi = Sesi.transaksi()) {
@@ -45,8 +49,12 @@ public class PenggunaService {
     }
 
     // passwordBaru boleh kosong bila password tidak diganti.
-    public void ubah(int idUser, String nama, String email, String passwordBaru,
-                     String noTelepon, String noIdentitas) throws SistemException {
+    public void ubah(User pelaku, int idUser, String nama, String email,
+                     String passwordBaru, String noTelepon,
+                     String noIdentitas) throws SistemException {
+        if (pelaku == null || pelaku.getPeran() != Peran.ADMIN) {
+            throw new ValidasiException("Akses ditolak. Hanya Admin yang dapat mengubah data pengguna.");
+        }
         String namaBersih = periksaIsian(nama, email, noTelepon, noIdentitas);
         boolean gantiPassword = passwordBaru != null && !passwordBaru.isEmpty();
         if (gantiPassword) Validasi.password(passwordBaru);
@@ -66,8 +74,12 @@ public class PenggunaService {
         }
     }
 
-    public void hapus(int idUser, int idAdminYangMenghapus) throws SistemException {
-        if (idUser == idAdminYangMenghapus) {
+    public void hapus(User pelaku, int idUser) throws SistemException {
+        if (pelaku == null || pelaku.getPeran() != Peran.ADMIN) {
+            throw new ValidasiException("Akses ditolak. Hanya Admin yang dapat menghapus pengguna.");
+        }
+
+        if (idUser == pelaku.getIdUser()) {
             throw new AturanBisnisException("Anda tidak dapat menghapus akun sendiri");
         }
         try (Sesi sesi = Sesi.transaksi()) {
@@ -109,7 +121,11 @@ public class PenggunaService {
         }
     }
 
-    public List<User> getSemua() throws SistemException {
+    public List<User> getSemua(User pelaku) throws SistemException {
+        if (pelaku == null || pelaku.getPeran() != Peran.ADMIN) {
+            throw new ValidasiException("Akses ditolak. Hanya Admin yang dapat melihat seluruh pengguna.");
+        }
+
         try (Sesi sesi = Sesi.baca()) {
             return new PenggunaDao(sesi.koneksi()).semua();
         }
