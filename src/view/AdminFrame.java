@@ -65,8 +65,14 @@ public class AdminFrame extends BaseFrame {
             detail.setEditable(false);
             detail.setLineWrap(true);
             detail.setWrapStyleWord(true);
-            JPanel tombol = new JPanel(new GridLayout(2, 1, 0, 8));
+            JPanel tombol = new JPanel(new GridLayout(3, 1, 0, 8));
             tombol.setOpaque(false);
+            tombol.add(Tema.sekunder("Lihat foto", e -> {
+                int id = UiUtil.pilihId(this, tabel);
+                if (id < 0) return;
+                LaporanBarang l = Referensi.laporan(id);
+                UiUtil.lihatFoto(this, l == null ? null : l.getFoto());
+            }));
             tombol.add(Tema.utama("Laporan valid", e -> verifikasi(true)));
             tombol.add(Tema.bahaya("Tolak laporan", e -> verifikasi(false)));
             JPanel bawah = new JPanel(new BorderLayout(10, 0));

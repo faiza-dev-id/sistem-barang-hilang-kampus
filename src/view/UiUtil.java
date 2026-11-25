@@ -97,6 +97,24 @@ public final class UiUtil {
         return Integer.parseInt(t.getValueAt(r, 0).toString());
     }
 
+    // Menampilkan foto dari path file dalam jendela kecil.
+    public static void lihatFoto(Component induk, String path) {
+        if (path == null || path.trim().isEmpty()) { info(induk, "Laporan ini tidak memiliki foto."); return; }
+        java.io.File berkas = new java.io.File(path.trim());
+        if (!berkas.isFile()) { info(induk, "File foto tidak ditemukan:\n" + path); return; }
+        try {
+            java.awt.image.BufferedImage gambar = javax.imageio.ImageIO.read(berkas);
+            if (gambar == null) { info(induk, "File ini bukan gambar yang bisa dibuka (gunakan JPG atau PNG)."); return; }
+            double skala = Math.min(1.0, 600.0 / Math.max(gambar.getWidth(), gambar.getHeight()));
+            java.awt.Image kecil = gambar.getScaledInstance(
+                    Math.max(1, (int) (gambar.getWidth() * skala)),
+                    Math.max(1, (int) (gambar.getHeight() * skala)), java.awt.Image.SCALE_SMOOTH);
+            JOptionPane.showMessageDialog(induk, new JLabel(new javax.swing.ImageIcon(kecil)), "Foto barang", JOptionPane.PLAIN_MESSAGE);
+        } catch (java.io.IOException e) {
+            info(induk, "Foto tidak dapat dibaca: " + e.getMessage());
+        }
+    }
+
     public static JScrollPane gulung(JComponent isi) {
         JScrollPane sp = new JScrollPane(isi);
         sp.setBorder(BorderFactory.createLineBorder(Tema.GARIS));
