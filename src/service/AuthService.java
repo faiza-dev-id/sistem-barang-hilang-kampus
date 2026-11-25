@@ -1,14 +1,41 @@
-
 package service;
 
 import dao.PenggunaDao;
 import dao.Sesi;
 import exception.SistemException;
+import exception.ValidasiException;
 import model.Pelapor;
 import model.User;
 import util.PasswordUtil;
+import util.Validasi;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class AuthService {
+
+    // Pilihan pertanyaan keamanan. Dipakai form pendaftaran, dan sebagai pertanyaan pengganti
+    // untuk email yang tidak punya pertanyaan (supaya keberadaan akun tidak bocor).
+    public static final String[] PERTANYAAN_KEAMANAN = {
+            "Apa nama panggilan masa kecilmu?",
+            "Apa nama hewan peliharaan pertamamu?",
+            "Siapa nama guru favoritmu?",
+            "Apa makanan favoritmu saat kecil?",
+            "Apa nama permainan favoritmu saat kecil?"
+    };
+
+    // Pembatasan percobaan jawaban keamanan: 5 kali salah per email, lalu dikunci 5 menit.
+    // Disimpan statis supaya tidak hilang saat dialog ditutup atau objek AuthService dibuat ulang.
+    private static final int BATAS_PERCOBAAN = 5;
+    private static final long DURASI_KUNCI_MS = 5 * 60 * 1000L;
+    private static final String PESAN_JAWABAN_SALAH = "Jawaban keamanan tidak sesuai.";
+
+    private static final class Percobaan {
+        int gagal;
+        long kunciSampai;
+    }
+
+    private static final Map<String, Percobaan> PERCOBAAN_RESET = new HashMap<>();
 
     private User penggunaAktif;
 
@@ -31,40 +58,37 @@ public class AuthService {
         }
     }
 
-    // Pendaftaran lama tetap bisa digunakan
-    public String daftarPelapor(String nama, String email,
-                                String noIdentitas, String noTelepon,
-                                String password, String ulangiPassword)
+    // Pendaftaran tanpa pertanyaan keamanan. Melempar ValidasiException jika data tidak valid.
+    public void daftarPelapor(String nama, String email,
+                              String noIdentitas, String noTelepon,
+                              String password, String ulangiPassword)
             throws SistemException {
 
-        return daftarPelapor(nama, email, noIdentitas, noTelepon,
+        daftarPelapor(nama, email, noIdentitas, noTelepon,
                 password, ulangiPassword, null, null);
     }
 
-    // Pendaftaran dengan pertanyaan keamanan
-    public String daftarPelapor(String nama, String email,
-                                String noIdentitas, String noTelepon,
-                                String password, String ulangiPassword,
-                                String pertanyaan, String jawaban)
+    // Pendaftaran dengan pertanyaan keamanan. Melempar ValidasiException jika data tidak valid,
+    // sama seperti service lain.
+    public void daftarPelapor(String nama, String email,
+                              String noIdentitas, String noTelepon,
+                              String password, String ulangiPassword,
+                              String pertanyaan, String jawaban)
             throws SistemException {
 
-        String galat = ValidasiAkunService.periksaPendaftaran(
+        ValidasiAkunService.periksaPendaftaran(
                 nama, email, noIdentitas, noTelepon,
                 password, ulangiPassword
         );
 
-        if (galat != null) {
-            return galat;
-        }
-
         if ((pertanyaan == null) != (jawaban == null)) {
-            return "Pertanyaan dan jawaban keamanan harus diisi.";
+            throw new ValidasiException("Pertanyaan dan jawaban keamanan harus diisi.");
         }
 
         if (pertanyaan != null &&
                 (pertanyaan.trim().isEmpty() ||
                         jawaban.trim().isEmpty())) {
-            return "Pertanyaan dan jawaban keamanan wajib diisi.";
+            throw new ValidasiException("Pertanyaan dan jawaban keamanan wajib diisi.");
         }
 
         String emailBersih = email.trim().toLowerCase();
@@ -73,7 +97,11 @@ public class AuthService {
             PenggunaDao dao = new PenggunaDao(sesi.koneksi());
 
             if (dao.emailDipakai(emailBersih, 0)) {
-                return "Email sudah terdaftar. Gunakan email lain atau langsung masuk.";
+                throw new ValidasiException("Email sudah terdaftar. Gunakan email lain atau langsung masuk.");
+            }
+
+            if (PenggunaService.identitasDipakai(dao, noIdentitas, 0)) {
+                throw new ValidasiException("NIM / NIP / NIK sudah terdaftar. Periksa kembali nomor Anda.");
             }
 
             Pelapor pelapor = new Pelapor(
@@ -96,88 +124,102 @@ public class AuthService {
             }
 
             sesi.commit();
-            return null;
         }
     }
 
-    // Mengambil pertanyaan keamanan dari email
+    // Mengambil pertanyaan keamanan dari email. Email yang tidak terdaftar atau belum punya
+    // pertanyaan mendapat pertanyaan pengganti yang selalu sama untuk email itu, sehingga
+    // penyerang tidak bisa mengetahui apakah sebuah email punya akun.
     public String ambilPertanyaanKeamanan(String email)
             throws SistemException {
 
-        if (email == null || email.trim().isEmpty()) {
+        if (kosong(email)) {
             return null;
         }
 
         try (Sesi sesi = Sesi.baca()) {
-            PenggunaDao dao = new PenggunaDao(sesi.koneksi());
+            String asli = new PenggunaDao(sesi.koneksi())
+                    .cariPertanyaanKeamanan(email.trim());
 
-            return dao.cariPertanyaanKeamanan(email.trim());
+            if (asli != null && !asli.trim().isEmpty()) {
+                return asli;
+            }
         }
+
+        int indeks = Math.floorMod(
+                email.trim().toLowerCase().hashCode(),
+                PERTANYAAN_KEAMANAN.length
+        );
+        return PERTANYAAN_KEAMANAN[indeks];
     }
 
-    // Memeriksa jawaban keamanan
+    // Memeriksa jawaban keamanan. Salah 5 kali berturut-turut mengunci email itu selama 5 menit
+    // (ValidasiException), termasuk untuk jawaban yang benar selama masa kunci.
     public boolean periksaJawabanKeamanan(String email, String jawaban)
             throws SistemException {
 
-        if (email == null || jawaban == null ||
-                email.trim().isEmpty() || jawaban.trim().isEmpty()) {
+        if (kosong(email) || kosong(jawaban)) {
             return false;
         }
 
-        try (Sesi sesi = Sesi.baca()) {
-            PenggunaDao dao = new PenggunaDao(sesi.koneksi());
+        String kunci = kunciPercobaan(email);
+        pastikanTidakDikunci(kunci);
 
-            String hash = dao.cariJawabanKeamananHash(email.trim());
+        boolean cocok = jawabanCocok(email, jawaban);
 
-            return hash != null && PasswordUtil.cocok(
-                    jawaban.trim().toLowerCase(), hash
-            );
+        if (cocok) {
+            bersihkanPercobaan(kunci);
+        } else {
+            catatGagal(kunci);
         }
+
+        return cocok;
     }
 
-    // Mengganti password setelah jawaban keamanan cocok
-    public String resetPassword(String email, String jawaban,
-                                String passwordBaru, String ulangiPassword)
+    // Mengganti password setelah jawaban keamanan cocok. Memakai pembatasan percobaan yang sama
+    // dengan periksaJawabanKeamanan, sehingga tidak bisa dipakai untuk menebak jawaban.
+    public void resetPassword(String email, String jawaban,
+                              String passwordBaru, String ulangiPassword)
             throws SistemException {
 
-        if (email == null || email.trim().isEmpty()) {
-            return "Email wajib diisi.";
+        if (kosong(email)) {
+            throw new ValidasiException("Email wajib diisi.");
         }
 
-        if (jawaban == null || jawaban.trim().isEmpty()) {
-            return "Jawaban keamanan wajib diisi.";
+        if (kosong(jawaban)) {
+            throw new ValidasiException("Jawaban keamanan wajib diisi.");
         }
 
-        if (passwordBaru == null || passwordBaru.length() < 8) {
-            return "Password baru minimal 8 karakter.";
-        }
+        Validasi.password(passwordBaru);
 
         if (!passwordBaru.equals(ulangiPassword)) {
-            return "Konfirmasi password tidak cocok.";
+            throw new ValidasiException("Konfirmasi password tidak cocok.");
         }
+
+        String kunci = kunciPercobaan(email);
+        pastikanTidakDikunci(kunci);
 
         try (Sesi sesi = Sesi.transaksi()) {
             PenggunaDao dao = new PenggunaDao(sesi.koneksi());
 
             User user = dao.cariByEmail(email.trim());
-
-            if (user == null) {
-                return "Data akun tidak ditemukan atau jawaban salah.";
-            }
-
             String hash = dao.cariJawabanKeamananHash(email.trim());
 
-            if (hash == null || !PasswordUtil.cocok(
-                    jawaban.trim().toLowerCase(), hash)) {
-                return "Data akun tidak ditemukan atau jawaban salah.";
+            boolean cocok = user != null && hash != null
+                    && PasswordUtil.cocok(jawaban.trim().toLowerCase(), hash);
+
+            if (!cocok) {
+                catatGagal(kunci);
+                throw new ValidasiException(PESAN_JAWABAN_SALAH);
             }
 
             user.gantiPassword(passwordBaru);
             dao.perbarui(user);
 
             sesi.commit();
-            return null;
         }
+
+        bersihkanPercobaan(kunci);
     }
 
     public void logout() {
@@ -193,5 +235,75 @@ public class AuthService {
 
     public User getPenggunaAktif() {
         return penggunaAktif;
+    }
+
+    // ------------------------------------------------------------ pembantu
+
+    private boolean jawabanCocok(String email, String jawaban)
+            throws SistemException {
+
+        try (Sesi sesi = Sesi.baca()) {
+            String hash = new PenggunaDao(sesi.koneksi())
+                    .cariJawabanKeamananHash(email.trim());
+
+            return hash != null && PasswordUtil.cocok(
+                    jawaban.trim().toLowerCase(), hash
+            );
+        }
+    }
+
+    private static boolean kosong(String teks) {
+        return teks == null || teks.trim().isEmpty();
+    }
+
+    private static String kunciPercobaan(String email) {
+        return email.trim().toLowerCase();
+    }
+
+    // Melempar ValidasiException jika email masih dalam masa kunci.
+    private static void pastikanTidakDikunci(String kunci)
+            throws ValidasiException {
+
+        synchronized (PERCOBAAN_RESET) {
+            Percobaan p = PERCOBAAN_RESET.get(kunci);
+
+            if (p == null || p.kunciSampai == 0) {
+                return;
+            }
+
+            long sisa = p.kunciSampai - System.currentTimeMillis();
+
+            if (sisa > 0) {
+                long menit = (sisa + 59_999) / 60_000;
+                throw new ValidasiException(
+                        "Terlalu banyak percobaan. Coba lagi dalam " + menit + " menit."
+                );
+            }
+
+            // Masa kunci sudah habis: hitungan mulai dari nol.
+            PERCOBAAN_RESET.remove(kunci);
+        }
+    }
+
+    // Mencatat satu jawaban salah. Pada kesalahan ke-5 email dikunci dan ValidasiException dilempar.
+    private static void catatGagal(String kunci) throws ValidasiException {
+        synchronized (PERCOBAAN_RESET) {
+            Percobaan p = PERCOBAAN_RESET.computeIfAbsent(kunci, k -> new Percobaan());
+            p.gagal++;
+
+            if (p.gagal >= BATAS_PERCOBAAN) {
+                p.gagal = 0;
+                p.kunciSampai = System.currentTimeMillis() + DURASI_KUNCI_MS;
+                throw new ValidasiException(
+                        "Terlalu banyak percobaan. Coba lagi dalam 5 menit."
+                );
+            }
+        }
+    }
+
+    private static void bersihkanPercobaan(String kunci) {
+        synchronized (PERCOBAAN_RESET) {
+            PERCOBAAN_RESET.remove(kunci);
+        }
     }
 }

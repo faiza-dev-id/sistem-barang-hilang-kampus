@@ -1,4 +1,3 @@
-
 package dao;
 
 import exception.DatabaseException;
@@ -20,6 +19,14 @@ public class PenggunaDao extends DaoDasar implements Dao<User> {
         super(koneksi);
     }
 
+    // no_identitas bersifat unik; nilai kosong disimpan sebagai NULL (NULL boleh lebih dari satu).
+    private static String kosongJadiNull(String teks) {
+        if (teks == null || teks.trim().isEmpty()) {
+            return null;
+        }
+        return teks.trim();
+    }
+
     // Membuat objek sesuai peran
     private static User peta(ResultSet rs) throws SQLException {
         int id = rs.getInt("id_user");
@@ -28,6 +35,9 @@ public class PenggunaDao extends DaoDasar implements Dao<User> {
         String hash = rs.getString("password_hash");
         String telp = rs.getString("no_telepon");
         String noId = rs.getString("no_identitas");
+        if (noId == null) {
+            noId = "";
+        }
 
         switch (Peran.valueOf(rs.getString("peran"))) {
             case ADMIN:
@@ -49,7 +59,7 @@ public class PenggunaDao extends DaoDasar implements Dao<User> {
                 u.getPasswordHash(),
                 u.getPeran(),
                 u.getNoTelepon(),
-                u.getNoIdentitas()
+                kosongJadiNull(u.getNoIdentitas())
         ));
 
         return u;
@@ -64,7 +74,7 @@ public class PenggunaDao extends DaoDasar implements Dao<User> {
                 u.getEmail(),
                 u.getPasswordHash(),
                 u.getNoTelepon(),
-                u.getNoIdentitas(),
+                kosongJadiNull(u.getNoIdentitas()),
                 u.getIdUser()
         );
     }
@@ -106,6 +116,22 @@ public class PenggunaDao extends DaoDasar implements Dao<User> {
         return hitung(
                 "SELECT COUNT(*) FROM pengguna WHERE LOWER(email) = LOWER(?) AND id_user <> ?",
                 email,
+                kecualiId
+        ) > 0;
+    }
+
+    // Mengecek apakah NIM/NIP/NIK sudah dipakai pengguna lain.
+    // Nilai kosong dianggap tidak dipakai. Untuk akun baru, isi kecualiId dengan 0.
+    public boolean noIdentitasDipakai(String noIdentitas, int kecualiId)
+            throws DatabaseException {
+
+        if (noIdentitas == null || noIdentitas.trim().isEmpty()) {
+            return false;
+        }
+
+        return hitung(
+                "SELECT COUNT(*) FROM pengguna WHERE no_identitas = ? AND id_user <> ?",
+                noIdentitas.trim(),
                 kecualiId
         ) > 0;
     }

@@ -1,4 +1,3 @@
-
 package dao;
 
 import exception.DatabaseException;
@@ -34,7 +33,7 @@ public final class SkemaDatabase {
                     "  password_hash           VARCHAR(200) NOT NULL,\n" +
                     "  peran                   VARCHAR(20) NOT NULL,\n" +
                     "  no_telepon              VARCHAR(30),\n" +
-                    "  no_identitas            VARCHAR(50),\n" +
+                    "  no_identitas            VARCHAR(50) NULL UNIQUE,\n" +
                     "  pertanyaan_keamanan     VARCHAR(255) NULL,\n" +
                     "  jawaban_keamanan_hash   VARCHAR(255) NULL\n" +
                     ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
@@ -107,6 +106,7 @@ public final class SkemaDatabase {
         try (Sesi sesi = Sesi.baca()) {
             buatTabel(sesi.koneksi());
             perbaruiKolomKeamanan(sesi.koneksi());
+            perbaruiNoIdentitasUnik(sesi.koneksi());
         }
 
         try (Sesi sesi = Sesi.transaksi()) {
@@ -194,6 +194,66 @@ public final class SkemaDatabase {
                             e.getMessage(), e
             );
         }
+    }
+
+    // Database lama dibuat sebelum no_identitas bersifat unik. Metode ini merapikan nilai kosong
+    // menjadi NULL lalu memasang constraint unik. Jika di database lama sudah ada NIM ganda,
+    // constraint dilewati (dengan peringatan) agar program tetap bisa jalan; rapikan datanya
+    // lalu jalankan ulang. Pengecekan di service tetap mencegah NIM ganda yang baru.
+    private static void perbaruiNoIdentitasUnik(Connection c)
+            throws DatabaseException {
+
+        try {
+            try (Statement st = c.createStatement()) {
+                st.executeUpdate(
+                        "UPDATE pengguna SET no_identitas = NULL " +
+                                "WHERE TRIM(no_identitas) = ''"
+                );
+            }
+
+            if (indeksUnikAda(c, "pengguna", "no_identitas")) {
+                return;
+            }
+
+            try (Statement st = c.createStatement()) {
+                st.execute(
+                        "ALTER TABLE pengguna " +
+                                "ADD UNIQUE KEY uq_pengguna_no_identitas (no_identitas)"
+                );
+            } catch (SQLException e) {
+                if (e.getErrorCode() == 1062) {
+                    System.err.println(
+                            "Peringatan: constraint unik no_identitas belum dipasang " +
+                                    "karena ada NIM/NIP ganda di tabel pengguna."
+                    );
+                } else {
+                    throw e;
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new DatabaseException(
+                    "Gagal memperbarui kolom no_identitas: " +
+                            e.getMessage(), e
+            );
+        }
+    }
+
+    // Mengecek apakah kolom sudah punya indeks unik.
+    private static boolean indeksUnikAda(
+            Connection c, String tabel, String kolom)
+            throws SQLException {
+
+        try (ResultSet rs = c.getMetaData().getIndexInfo(
+                c.getCatalog(), null, tabel, true, false
+        )) {
+            while (rs.next()) {
+                if (kolom.equalsIgnoreCase(rs.getString("COLUMN_NAME"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // Mengecek keberadaan kolom melalui metadata database.

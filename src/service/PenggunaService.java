@@ -36,6 +36,9 @@ public class PenggunaService {
             if (dao.emailDipakai(email.trim(), 0)) {
                 throw new ValidasiException("Email sudah dipakai pengguna lain");
             }
+            if (identitasDipakai(dao, noIdentitas, 0)) {
+                throw new ValidasiException("NIM / NIP / NIK sudah terdaftar pada akun lain");
+            }
             User baru;
             switch (peran) {
                 case ADMIN -> baru = new Admin(namaBersih, email.trim(), password, noTelepon, noIdentitas);
@@ -63,6 +66,9 @@ public class PenggunaService {
             User u = ambil(dao, idUser);
             if (dao.emailDipakai(email.trim(), idUser)) {
                 throw new ValidasiException("Email sudah dipakai pengguna lain");
+            }
+            if (identitasDipakai(dao, noIdentitas, idUser)) {
+                throw new ValidasiException("NIM / NIP / NIK sudah terdaftar pada akun lain");
             }
             u.setNama(namaBersih);
             u.setEmail(email.trim());
@@ -136,6 +142,18 @@ public class PenggunaService {
         try (Sesi sesi = Sesi.baca()) {
             return new PenggunaDao(sesi.koneksi()).cariById(idUser);
         }
+    }
+
+    // true jika NIM/NIP/NIK (yang tidak kosong) sudah dipakai pengguna lain selain idKecuali.
+    // Dipakai juga oleh AuthService saat pendaftaran (idKecuali = 0).
+    static boolean identitasDipakai(PenggunaDao dao, String noIdentitas, int idKecuali) throws SistemException {
+        String bersih = noIdentitas == null ? "" : noIdentitas.trim();
+        if (bersih.isEmpty()) return false;
+        for (User u : dao.semua()) {
+            String lain = u.getNoIdentitas() == null ? "" : u.getNoIdentitas().trim();
+            if (u.getIdUser() != idKecuali && lain.equalsIgnoreCase(bersih)) return true;
+        }
+        return false;
     }
 
     private User ambil(PenggunaDao dao, int idUser) throws SistemException {

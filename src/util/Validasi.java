@@ -2,8 +2,17 @@ package util;
 
 import exception.ValidasiException;
 
+import java.util.regex.Pattern;
+
 // Pemeriksaan isian yang dipakai berulang oleh service.
 public final class Validasi {
+
+    // Panjang minimal password. Dipakai semua form dan service agar aturannya sama.
+    public static final int PASSWORD_MINIMAL = 8;
+
+    // Format email: satu @, bagian lokal tanpa spasi, dan domain berisi minimal satu titik.
+    private static final Pattern FORMAT_EMAIL =
+            Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$");
 
     private Validasi() { }
 
@@ -23,16 +32,15 @@ public final class Validasi {
 
     public static void email(String email) throws ValidasiException {
         String e = wajib(email, "Email");
-        int at = e.indexOf('@');
-        if (at < 1 || at == e.length() - 1 || e.indexOf('@', at + 1) >= 0 || e.contains(" ")) {
+        if (!FORMAT_EMAIL.matcher(e).matches()) {
             throw new ValidasiException("Format email tidak valid");
         }
         maks(e, 150, "Email");
     }
 
     public static void password(String password) throws ValidasiException {
-        if (password == null || password.length() < 6) {
-            throw new ValidasiException("Password minimal 6 karakter");
+        if (password == null || password.length() < PASSWORD_MINIMAL) {
+            throw new ValidasiException("Password minimal " + PASSWORD_MINIMAL + " karakter");
         }
         if (PasswordUtil.sudahTerhash(password)) {
             throw new ValidasiException("Password tidak valid");

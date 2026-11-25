@@ -23,7 +23,7 @@ public class KlaimDao extends DaoDasar implements Dao<Klaim> {
     @Override
     public Klaim simpan(Klaim kl) throws DatabaseException {
         kl.setIdKlaim(sisip("INSERT INTO klaim (id_laporan_temuan, id_pelapor, bukti_kepemilikan, status_klaim, "
-                + "tanggal_klaim, perlu_tinjau_ulang) VALUES (?, ?, ?, ?, ?, ?)", kl.getIdLaporanTemuan(),
+                        + "tanggal_klaim, perlu_tinjau_ulang) VALUES (?, ?, ?, ?, ?, ?)", kl.getIdLaporanTemuan(),
                 kl.getIdPelapor(), kl.getBuktiKepemilikan(), kl.getStatusKlaim(), kl.getTanggalKlaim(),
                 kl.isPerluTinjauUlang()));
         return kl;
@@ -61,6 +61,15 @@ public class KlaimDao extends DaoDasar implements Dao<Klaim> {
     public List<Klaim> byStatus(StatusKlaim status, boolean perluTinjauUlang) throws DatabaseException {
         return daftar(KlaimDao::peta, "SELECT * FROM klaim WHERE status_klaim = ? AND perlu_tinjau_ulang = ? "
                 + "ORDER BY id_klaim", status, perluTinjauUlang);
+    }
+
+    // Klaim yang siap diserahkan Petugas: Disetujui, tidak sedang ditinjau ulang, dan barangnya
+    // belum diserahkan (status barang masih Diklaim, bukan Dikembalikan).
+    public List<Klaim> siapSerah() throws DatabaseException {
+        return daftar(KlaimDao::peta,
+                "SELECT k.* FROM klaim k JOIN laporan l ON l.id_laporan = k.id_laporan_temuan "
+                        + "WHERE k.status_klaim = 'DISETUJUI' AND k.perlu_tinjau_ulang = FALSE "
+                        + "AND l.status_barang = 'DIKLAIM' ORDER BY k.id_klaim");
     }
 
     // Pelapor sudah punya klaim yang masih berjalan (Diajukan atau Disetujui) atas barang ini?
