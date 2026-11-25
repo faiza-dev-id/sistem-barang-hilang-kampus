@@ -58,6 +58,15 @@ public class AuthService {
         }
     }
 
+    // Pendaftaran tanpa pertanyaan keamanan. Melempar ValidasiException jika data tidak valid.
+    public void daftarPelapor(String nama, String email,
+                              String noIdentitas, String noTelepon,
+                              String password, String ulangiPassword)
+            throws SistemException {
+
+        daftarPelapor(nama, email, noIdentitas, noTelepon,
+                password, ulangiPassword, null, null);
+    }
 
     // Pendaftaran dengan pertanyaan keamanan. Melempar ValidasiException jika data tidak valid,
     // sama seperti service lain.
@@ -118,33 +127,30 @@ public class AuthService {
         }
     }
 
-
-    // Mengambil pertanyaan keamanan dari email. Melempar ValidasiException jika email
-    // tidak terdaftar atau akunnya belum punya pertanyaan keamanan.
+    // Mengambil pertanyaan keamanan dari email. Email yang tidak terdaftar atau belum punya
+    // pertanyaan mendapat pertanyaan pengganti yang selalu sama untuk email itu, sehingga
+    // penyerang tidak bisa mengetahui apakah sebuah email punya akun.
     public String ambilPertanyaanKeamanan(String email)
             throws SistemException {
 
         if (kosong(email)) {
-            throw new ValidasiException("Masukkan email terlebih dahulu.");
+            return null;
         }
 
         try (Sesi sesi = Sesi.baca()) {
-            PenggunaDao dao = new PenggunaDao(sesi.koneksi());
+            String asli = new PenggunaDao(sesi.koneksi())
+                    .cariPertanyaanKeamanan(email.trim());
 
-            if (!dao.emailDipakai(email.trim().toLowerCase(), 0)) {
-                throw new ValidasiException("Email tidak terdaftar.");
+            if (asli != null && !asli.trim().isEmpty()) {
+                return asli;
             }
-
-            String asli = dao.cariPertanyaanKeamanan(email.trim());
-
-            if (asli == null || asli.trim().isEmpty()) {
-                throw new ValidasiException(
-                        "Akun ini belum memiliki pertanyaan keamanan."
-                );
-            }
-
-            return asli;
         }
+
+        int indeks = Math.floorMod(
+                email.trim().toLowerCase().hashCode(),
+                PERTANYAAN_KEAMANAN.length
+        );
+        return PERTANYAAN_KEAMANAN[indeks];
     }
 
     // Memeriksa jawaban keamanan. Salah 5 kali berturut-turut mengunci email itu selama 5 menit
