@@ -58,15 +58,6 @@ public class AuthService {
         }
     }
 
-    // Pendaftaran tanpa pertanyaan keamanan. Melempar ValidasiException jika data tidak valid.
-    public void daftarPelapor(String nama, String email,
-                              String noIdentitas, String noTelepon,
-                              String password, String ulangiPassword)
-            throws SistemException {
-
-        daftarPelapor(nama, email, noIdentitas, noTelepon,
-                password, ulangiPassword, null, null);
-    }
 
     // Pendaftaran dengan pertanyaan keamanan. Melempar ValidasiException jika data tidak valid,
     // sama seperti service lain.
