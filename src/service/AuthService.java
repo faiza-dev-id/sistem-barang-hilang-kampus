@@ -127,30 +127,33 @@ public class AuthService {
         }
     }
 
-    // Mengambil pertanyaan keamanan dari email. Email yang tidak terdaftar atau belum punya
-    // pertanyaan mendapat pertanyaan pengganti yang selalu sama untuk email itu, sehingga
-    // penyerang tidak bisa mengetahui apakah sebuah email punya akun.
+
+    // Mengambil pertanyaan keamanan dari email. Melempar ValidasiException jika email
+    // tidak terdaftar atau akunnya belum punya pertanyaan keamanan.
     public String ambilPertanyaanKeamanan(String email)
             throws SistemException {
 
         if (kosong(email)) {
-            return null;
+            throw new ValidasiException("Masukkan email terlebih dahulu.");
         }
 
         try (Sesi sesi = Sesi.baca()) {
-            String asli = new PenggunaDao(sesi.koneksi())
-                    .cariPertanyaanKeamanan(email.trim());
+            PenggunaDao dao = new PenggunaDao(sesi.koneksi());
 
-            if (asli != null && !asli.trim().isEmpty()) {
-                return asli;
+            if (!dao.emailDipakai(email.trim().toLowerCase(), 0)) {
+                throw new ValidasiException("Email tidak terdaftar.");
             }
-        }
 
-        int indeks = Math.floorMod(
-                email.trim().toLowerCase().hashCode(),
-                PERTANYAAN_KEAMANAN.length
-        );
-        return PERTANYAAN_KEAMANAN[indeks];
+            String asli = dao.cariPertanyaanKeamanan(email.trim());
+
+            if (asli == null || asli.trim().isEmpty()) {
+                throw new ValidasiException(
+                        "Akun ini belum memiliki pertanyaan keamanan."
+                );
+            }
+
+            return asli;
+        }
     }
 
     // Memeriksa jawaban keamanan. Salah 5 kali berturut-turut mengunci email itu selama 5 menit

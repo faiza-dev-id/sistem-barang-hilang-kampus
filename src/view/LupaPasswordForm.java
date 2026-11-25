@@ -25,6 +25,9 @@ public class LupaPasswordForm extends JDialog {
 
     private String emailDiperiksa;
 
+    private JButton btnCari;
+    private JButton btnPeriksa;
+
     public LupaPasswordForm(JFrame induk, AuthService auth) {
         super(induk, "Lupa Password", true);
         this.auth = auth;
@@ -54,7 +57,7 @@ public class LupaPasswordForm extends JDialog {
 
         tambahIsian(utama, "Email akun", txtEmail);
 
-        JButton btnCari = Tema.utama(
+        btnCari = Tema.utama(
                 "Cari Pertanyaan Keamanan",
                 e -> cariPertanyaan()
         );
@@ -70,7 +73,7 @@ public class LupaPasswordForm extends JDialog {
         panelJawaban.setAlignmentX(LEFT_ALIGNMENT);
 
         JLabel labelPertanyaan = Tema.label("Pertanyaan keamanan");
-        labelPertanyaan.setAlignmentX(LEFT_ALIGNMENT);
+        labelPertanyaan.setFont(new Font("Segoe UI", Font.BOLD, 15));
 
         lblPertanyaan.setFont(Tema.HURUF);
         lblPertanyaan.setForeground(Tema.TEAL_GELAP);
@@ -83,7 +86,7 @@ public class LupaPasswordForm extends JDialog {
 
         tambahIsian(panelJawaban, "Jawaban keamanan", txtJawaban);
 
-        JButton btnPeriksa = Tema.sekunder(
+        btnPeriksa = Tema.sekunder(
                 "Periksa Jawaban",
                 e -> periksaJawaban()
         );
@@ -151,6 +154,7 @@ public class LupaPasswordForm extends JDialog {
             JPanel panel, String teks, JComponent isian) {
 
         JLabel label = Tema.label(teks);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 15));
         label.setAlignmentX(LEFT_ALIGNMENT);
 
         isian.setAlignmentX(LEFT_ALIGNMENT);
@@ -198,14 +202,23 @@ public class LupaPasswordForm extends JDialog {
         }
 
         String[] pertanyaan = new String[1];
+        String[] galat = new String[1];
 
-        boolean berhasil = UiUtil.jalankan(
-                this,
-                () -> pertanyaan[0] =
-                        auth.ambilPertanyaanKeamanan(email)
-        );
+        boolean berhasil = UiUtil.jalankan(this, () -> {
+            try {
+                pertanyaan[0] = auth.ambilPertanyaanKeamanan(email);
+            } catch (ValidasiException e) {
+                galat[0] = e.getMessage();
+            }
+        });
 
         if (!berhasil) {
+            return;
+        }
+
+        if (galat[0] != null) {
+            tampilkanPesan(galat[0]);
+            segarkanTampilan();
             return;
         }
 
@@ -220,6 +233,9 @@ public class LupaPasswordForm extends JDialog {
         lblPertanyaan.setText(
                 "<html>" + pertanyaan[0] + "</html>"
         );
+
+        btnCari.setEnabled(false);
+        txtEmail.setEditable(false);
 
         pesan.setText(" ");
         panelJawaban.setVisible(true);
@@ -261,6 +277,9 @@ public class LupaPasswordForm extends JDialog {
             tampilkanPesan("Jawaban keamanan tidak sesuai.");
             return;
         }
+
+        btnPeriksa.setEnabled(false);
+        txtJawaban.setEditable(false);
 
         pesan.setForeground(Tema.TEAL_GELAP);
         pesan.setText("Jawaban benar. Silakan buat password baru.");
