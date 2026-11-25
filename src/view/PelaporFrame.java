@@ -158,7 +158,15 @@ public class PelaporFrame extends BaseFrame {
             JPanel bawah = new JPanel(new BorderLayout(10, 0));
             bawah.setOpaque(false);
             bawah.add(new JScrollPane(detail), BorderLayout.CENTER);
-            bawah.add(UiUtil.rataAtas(Tema.aksen("Ajukan klaim", e -> klaim())), BorderLayout.EAST);
+            JPanel tombol = new JPanel(new java.awt.GridLayout(2, 1, 0, 8));
+            tombol.setOpaque(false);
+            tombol.add(Tema.sekunder("Lihat foto", e -> {
+                LaporanTemuan t = terpilih();
+                if (t == null) UiUtil.info(this, "Pilih barang terlebih dahulu.");
+                else UiUtil.lihatFoto(this, t.getFoto());
+            }));
+            tombol.add(Tema.aksen("Ajukan klaim", e -> klaim()));
+            bawah.add(UiUtil.rataAtas(tombol), BorderLayout.EAST);
 
             Kartu kartu = new Kartu("Barang temuan yang tersimpan dan dapat diklaim");
             kartu.isi(atas, BorderLayout.NORTH).isi(UiUtil.gulung(tabel), BorderLayout.CENTER).isi(bawah, BorderLayout.SOUTH);
