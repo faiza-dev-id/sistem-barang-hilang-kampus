@@ -1,6 +1,6 @@
-
 package view;
 
+import exception.ValidasiException;
 import service.AuthService;
 
 import javax.swing.*;
@@ -19,16 +19,8 @@ public class DaftarForm extends JDialog {
     private final JPasswordField txtPassword = Tema.isian(new JPasswordField(22));
     private final JPasswordField txtUlangi = Tema.isian(new JPasswordField(22));
 
-    private final JComboBox<String> pilihPertanyaan = new JComboBox<>(
-            new String[]{
-                    "Pilih pertanyaan keamanan",
-                    "Apa nama panggilan masa kecilmu?",
-                    "Apa nama hewan peliharaan pertamamu?",
-                    "Siapa nama guru favoritmu?",
-                    "Apa makanan favoritmu saat kecil?",
-                    "Apa nama permainan favoritmu saat kecil?"
-            }
-    );
+    private final JComboBox<String> pilihPertanyaan =
+            new JComboBox<>(daftarPertanyaan());
 
     private final JTextField txtJawaban = Tema.isian(new JTextField(22));
     private final JLabel pesan = new JLabel(" ");
@@ -66,7 +58,7 @@ public class DaftarForm extends JDialog {
         tambah(p, "Email", txtEmail);
         tambah(p, "NIM / NIP / NIK", txtNoIdentitas);
         tambah(p, "No. telepon (opsional)", txtNoTelepon);
-        tambah(p, "Password (minimal 6 karakter)", txtPassword);
+        tambah(p, "Password (minimal 8 karakter)", txtPassword);
         tambah(p, "Ulangi password", txtUlangi);
 
         pilihPertanyaan.setFont(new Font("Segoe UI", Font.PLAIN, 13));
@@ -120,8 +112,28 @@ public class DaftarForm extends JDialog {
 
         add(gulir);
 
-        setSize(480, 740);
+        // Tinggi dialog mengikuti isi form, dibatasi tinggi layar. Scrollbar hanya muncul
+        // jika layar memang lebih pendek dari form.
+        gulir.setHorizontalScrollBarPolicy(
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+        );
+        int tinggiIsi = p.getPreferredSize().height + 40;
+        int tinggiLayar = GraphicsEnvironment.getLocalGraphicsEnvironment()
+                .getMaximumWindowBounds().height;
+
+        setSize(480, Math.min(tinggiIsi, tinggiLayar - 20));
         setLocationRelativeTo(induk);
+    }
+
+    // Pilihan pertanyaan diambil dari AuthService agar sama dengan yang dipakai di sana.
+    private static String[] daftarPertanyaan() {
+        String[] sumber = AuthService.PERTANYAAN_KEAMANAN;
+        String[] hasil = new String[sumber.length + 1];
+
+        hasil[0] = "Pilih pertanyaan keamanan";
+        System.arraycopy(sumber, 0, hasil, 1, sumber.length);
+
+        return hasil;
     }
 
     private void tambah(JPanel p, String teks, JComponent isian) {
@@ -157,8 +169,9 @@ public class DaftarForm extends JDialog {
 
         String[] galat = new String[1];
 
-        boolean berjalan = UiUtil.jalankan(this, () ->
-                galat[0] = auth.daftarPelapor(
+        boolean berjalan = UiUtil.jalankan(this, () -> {
+            try {
+                auth.daftarPelapor(
                         txtNama.getText(),
                         txtEmail.getText(),
                         txtNoIdentitas.getText(),
@@ -167,8 +180,11 @@ public class DaftarForm extends JDialog {
                         new String(txtUlangi.getPassword()),
                         pertanyaan,
                         jawaban
-                )
-        );
+                );
+            } catch (ValidasiException e) {
+                galat[0] = e.getMessage();
+            }
+        });
 
         if (!berjalan) {
             return;

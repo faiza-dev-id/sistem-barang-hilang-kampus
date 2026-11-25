@@ -21,6 +21,7 @@ import model.User;
 import util.Validasi;
 
 import java.sql.Connection;
+import java.util.ArrayList;
 import java.util.List;
 
 // Pengajuan, verifikasi, dan peninjauan ulang klaim (proses 6.0 di DFD).
@@ -133,9 +134,19 @@ public class KlaimService {
     }
 
     // Klaim disetujui yang siap diserahkan oleh Petugas.
+    // Klaim yang barangnya sudah Dikembalikan tidak ditampilkan lagi.
     public List<Klaim> getKlaimSiapSerah() throws SistemException {
         try (Sesi sesi = Sesi.baca()) {
-            return new KlaimDao(sesi.koneksi()).byStatus(StatusKlaim.DISETUJUI, false);
+            Connection c = sesi.koneksi();
+            LaporanDao laporanDao = new LaporanDao(c);
+            List<Klaim> siap = new ArrayList<>();
+            for (Klaim k : new KlaimDao(c).byStatus(StatusKlaim.DISETUJUI, false)) {
+                LaporanBarang l = laporanDao.cariById(k.getIdLaporanTemuan());
+                if (l instanceof LaporanTemuan t && t.getStatusBarang() == StatusBarang.DIKLAIM) {
+                    siap.add(k);
+                }
+            }
+            return siap;
         }
     }
 

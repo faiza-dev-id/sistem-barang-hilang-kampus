@@ -55,8 +55,8 @@ public class AlurSistemTest {
         Admin admin = (Admin) auth.login("admin@usu.ac.id", "admin123");
         Petugas petugas = (Petugas) auth.login("petugas@usu.ac.id", "petugas123");
         Pelapor pemilik = (Pelapor) auth.login("pelapor@usu.ac.id", "pelapor123");
-        Pelapor penemu = (Pelapor) pengguna.tambah(Peran.PELAPOR, "Penemu", "penemu@usu.ac.id", "penemu123", "08", "251402111");
-        Pelapor pesaing = (Pelapor) pengguna.tambah(Peran.PELAPOR, "Pesaing", "pesaing@usu.ac.id", "pesaing1", "08", "251402222");
+        Pelapor penemu = (Pelapor) pengguna.tambah(admin, Peran.PELAPOR, "Penemu", "penemu@usu.ac.id", "penemu123", "08", "251402111");
+        Pelapor pesaing = (Pelapor) pengguna.tambah(admin, Peran.PELAPOR, "Pesaing", "pesaing@usu.ac.id", "pesaing1", "08", "251402222");
         cek("id dibuat AUTO_INCREMENT oleh database", penemu.getIdUser() > 3 && pesaing.getIdUser() == penemu.getIdUser() + 1);
 
         System.out.println("Pelaporan dan verifikasi");
@@ -133,20 +133,33 @@ public class AlurSistemTest {
         admin.verifikasiKlaim(k3.getIdKlaim(), true);
         cek("penyerahan berhasil", petugas.catatPenyerahan(k3.getIdKlaim(), true));
         cek("barang Dikembalikan", ((LaporanTemuan) lap.cariById(temuan.getIdLaporan())).getStatusBarang() == StatusBarang.DIKEMBALIKAN);
+        cek("klaim yang barangnya sudah diserahkan tidak muncul di daftar siap serah", klaimSvc.getKlaimSiapSerah().isEmpty());
         cek("laporan hilang pemilik selesai", lap.cariById(hilang.getIdLaporan()).isSelesai());
         cek("kecocokan tidak tampil lagi", cocok.getKecocokanPelapor(pemilik.getIdUser()).isEmpty());
         cek("laporan hilang selesai tidak dicocokkan lagi", cocok.getHilangUntukDicocokkan().isEmpty());
 
         System.out.println("Kelola data");
-        cek("email ganda ditolak", melempar(ValidasiException.class, () -> pengguna.tambah(Peran.PELAPOR, "X", "ADMIN@usu.ac.id", "abcdef", "", "")));
-        cek("format email salah ditolak", melempar(ValidasiException.class, () -> pengguna.tambah(Peran.PELAPOR, "X", "bukan-email", "abcdef", "", "")));
-        cek("password pendek ditolak", melempar(ValidasiException.class, () -> pengguna.tambah(Peran.PELAPOR, "X", "x@x.id", "123", "", "")));
-        cek("hapus admin terakhir ditolak", melempar(AturanBisnisException.class, () -> pengguna.hapus(admin.getIdUser(), pemilik.getIdUser())));
-        cek("hapus akun sendiri ditolak", melempar(AturanBisnisException.class, () -> pengguna.hapus(admin.getIdUser(), admin.getIdUser())));
-        cek("hapus pengguna ber-laporan ditolak", melempar(AturanBisnisException.class, () -> pengguna.hapus(pemilik.getIdUser(), admin.getIdUser())));
-        cek("hapus petugas yang pernah menerima barang ditolak", melempar(AturanBisnisException.class, () -> pengguna.hapus(petugas.getIdUser(), admin.getIdUser())));
-        User sementara = pengguna.tambah(Peran.PELAPOR, "Sementara", "sementara@usu.ac.id", "sementara1", "", "");
-        pengguna.hapus(sementara.getIdUser(), admin.getIdUser());
+        cek("email ganda ditolak", melempar(ValidasiException.class, () -> pengguna.tambah(admin, Peran.PELAPOR, "X", "ADMIN@usu.ac.id", "abcdef12", "", "")));
+        cek("format email salah ditolak", melempar(ValidasiException.class, () -> pengguna.tambah(admin, Peran.PELAPOR, "X", "bukan-email", "abcdef12", "", "")));
+        cek("email tanpa titik pada domain ditolak, aturannya sama untuk Admin dan pendaftaran",
+                melempar(ValidasiException.class, () -> pengguna.tambah(admin, Peran.PELAPOR, "X", "x@x", "abcdef12", "", ""))
+                        && melempar(ValidasiException.class, () -> auth.daftarPelapor("Nama Uji", "x@x", "251402999", "", "abcdef12", "abcdef12")));
+        cek("pendaftaran: nama berisi angka ditolak", melempar(ValidasiException.class, () -> auth.daftarPelapor("Nama123", "ok@usu.ac.id", "251402998", "", "abcdef12", "abcdef12")));
+        cek("password pendek ditolak", melempar(ValidasiException.class, () -> pengguna.tambah(admin, Peran.PELAPOR, "X", "x@x.id", "123", "", "")));
+        cek("password 7 karakter ditolak (minimal 8)", melempar(ValidasiException.class, () -> pengguna.tambah(admin, Peran.PELAPOR, "X", "x@x.id", "1234567", "", "")));
+        cek("hanya Admin yang boleh menambah pengguna", melempar(ValidasiException.class, () -> pengguna.tambah(pemilik, Peran.PELAPOR, "X", "y@y.id", "abcdef12", "", "")));
+        cek("NIM ganda ditolak saat Admin menambah pengguna", melempar(ValidasiException.class, () -> pengguna.tambah(admin, Peran.PELAPOR, "Kembar", "kembar@usu.ac.id", "kembar123", "08", "251402111")));
+        cek("NIM ganda ditolak saat mendaftar sendiri", melempar(ValidasiException.class, () -> auth.daftarPelapor("Kembar Dua", "kembar2@usu.ac.id", "251402111", "081234567890", "kembar123", "kembar123")));
+        cek("ubah ke NIM milik pengguna lain ditolak", melempar(ValidasiException.class, () -> pengguna.ubah(admin, penemu.getIdUser(), "Penemu", "penemu@usu.ac.id", "", "08", "251402222")));
+        pengguna.ubah(admin, penemu.getIdUser(), "Penemu", "penemu@usu.ac.id", "", "08", "251402111");
+        cek("ubah data dengan NIM sendiri tetap diizinkan", pengguna.cariById(penemu.getIdUser()).getNoIdentitas().equals("251402111"));
+        // Aturan "Admin terakhir tidak dapat dihapus" tidak bisa dipicu dari sini: pelaku pasti Admin,
+        // sehingga menghapus satu-satunya Admin sama dengan menghapus akun sendiri (diuji di bawah).
+        cek("hapus akun sendiri ditolak", melempar(AturanBisnisException.class, () -> pengguna.hapus(admin, admin.getIdUser())));
+        cek("hapus pengguna ber-laporan ditolak", melempar(AturanBisnisException.class, () -> pengguna.hapus(admin, pemilik.getIdUser())));
+        cek("hapus petugas yang pernah menerima barang ditolak", melempar(AturanBisnisException.class, () -> pengguna.hapus(admin, petugas.getIdUser())));
+        User sementara = pengguna.tambah(admin, Peran.PELAPOR, "Sementara", "sementara@usu.ac.id", "sementara1", "", "");
+        pengguna.hapus(admin, sementara.getIdUser());
         cek("pengguna tanpa catatan dapat dihapus", pengguna.cariById(sementara.getIdUser()) == null);
         Kategori baru = kategori.tambah("Payung");
         cek("kategori ganda ditolak", melempar(ValidasiException.class, () -> kategori.tambah("payung")));
@@ -158,6 +171,29 @@ public class AlurSistemTest {
         pemilik.kelolaProfil("Pelapor Baru", "0811", "passbaru1");
         cek("profil dan password berubah", auth.login("pelapor@usu.ac.id", "passbaru1") != null && auth.login("pelapor@usu.ac.id", "pelapor123") == null);
         cek("password tersimpan sebagai hash", pengguna.cariById(pemilik.getIdUser()).getPasswordHash().startsWith("pbkdf2$"));
+
+        System.out.println("Lupa password");
+        String pertanyaanUji = AuthService.PERTANYAAN_KEAMANAN[0];
+        auth.daftarPelapor("Lupa Satu", "lupa1@usu.ac.id", "251402333", "081234567891", "lupa12345", "lupa12345", pertanyaanUji, "Bobi");
+        auth.daftarPelapor("Lupa Dua", "lupa2@usu.ac.id", "251402444", "081234567892", "lupa12345", "lupa12345", pertanyaanUji, "Bobi");
+        auth.daftarPelapor("Lupa Tiga", "lupa3@usu.ac.id", "251402555", "081234567893", "lupa12345", "lupa12345", pertanyaanUji, "Bobi");
+        cek("pertanyaan keamanan akun terdaftar", pertanyaanUji.equals(auth.ambilPertanyaanKeamanan("lupa1@usu.ac.id")));
+        String pengganti = auth.ambilPertanyaanKeamanan("tidak@ada.id");
+        cek("email tak terdaftar tetap mendapat pertanyaan (akun tidak bocor)", pengganti != null && pengganti.equals(auth.ambilPertanyaanKeamanan("tidak@ada.id")));
+        cek("jawaban benar diterima (tanpa peka huruf besar dan spasi)", auth.periksaJawabanKeamanan("lupa1@usu.ac.id", "  BOBI "));
+        boolean empatSalahDitolak = true;
+        for (int i = 0; i < 4; i++) empatSalahDitolak &= !auth.periksaJawabanKeamanan("lupa1@usu.ac.id", "salah");
+        cek("4 jawaban salah ditolak tanpa mengunci", empatSalahDitolak);
+        cek("jawaban salah ke-5 mengunci email", melempar(ValidasiException.class, () -> auth.periksaJawabanKeamanan("lupa1@usu.ac.id", "salah")));
+        cek("jawaban benar tetap ditolak selama dikunci", melempar(ValidasiException.class, () -> auth.periksaJawabanKeamanan("lupa1@usu.ac.id", "bobi")));
+        cek("reset password ditolak selama dikunci", melempar(ValidasiException.class, () -> auth.resetPassword("lupa1@usu.ac.id", "bobi", "baru12345", "baru12345")));
+        for (int i = 0; i < 12; i++) melempar(ValidasiException.class, () -> auth.resetPassword("lupa2@usu.ac.id", "salah", "baru12345", "baru12345"));
+        cek("12 tebakan lewat resetPassword tidak menembus batas",
+                melempar(ValidasiException.class, () -> auth.resetPassword("lupa2@usu.ac.id", "bobi", "baru12345", "baru12345"))
+                        && auth.login("lupa2@usu.ac.id", "lupa12345") != null && auth.login("lupa2@usu.ac.id", "baru12345") == null);
+        cek("password baru kurang dari 8 karakter ditolak", melempar(ValidasiException.class, () -> auth.resetPassword("lupa3@usu.ac.id", "bobi", "1234567", "1234567")));
+        auth.resetPassword("lupa3@usu.ac.id", "bobi", "baru12345", "baru12345");
+        cek("reset password berhasil dengan jawaban benar", auth.login("lupa3@usu.ac.id", "baru12345") != null && auth.login("lupa3@usu.ac.id", "lupa12345") == null);
 
         System.out.println("Transaksi");
         try (Sesi s = Sesi.transaksi()) {

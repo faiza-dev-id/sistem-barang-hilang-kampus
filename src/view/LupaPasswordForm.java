@@ -1,6 +1,6 @@
-
 package view;
 
+import exception.ValidasiException;
 import service.AuthService;
 
 import javax.swing.*;
@@ -23,8 +23,6 @@ public class LupaPasswordForm extends JDialog {
     private final JPanel panelJawaban = new JPanel();
     private final JPanel panelPassword = new JPanel();
 
-    private int percobaan = 0;
-    private long batasWaktu = 0;
     private String emailDiperiksa;
 
     public LupaPasswordForm(JFrame induk, AuthService auth) {
@@ -183,30 +181,6 @@ public class LupaPasswordForm extends JDialog {
         repaint();
     }
 
-    private boolean sedangDibatasi() {
-        if (System.currentTimeMillis() < batasWaktu) {
-            tampilkanPesan(
-                    "Terlalu banyak percobaan. Coba lagi dalam 5 menit."
-            );
-            return true;
-        }
-        return false;
-    }
-
-    private void catatKesalahan() {
-        percobaan++;
-
-        if (percobaan >= 5) {
-            batasWaktu = System.currentTimeMillis() + 300000;
-            percobaan = 0;
-            tampilkanPesan(
-                    "Terlalu banyak percobaan. Tunggu 5 menit."
-            );
-        } else {
-            tampilkanPesan("Jawaban keamanan tidak sesuai.");
-        }
-    }
-
     private void cariPertanyaan() {
         String email = txtEmail.getText().trim();
 
@@ -220,10 +194,6 @@ public class LupaPasswordForm extends JDialog {
         if (email.isEmpty()) {
             tampilkanPesan("Masukkan email terlebih dahulu.");
             segarkanTampilan();
-            return;
-        }
-
-        if (sedangDibatasi()) {
             return;
         }
 
@@ -241,9 +211,7 @@ public class LupaPasswordForm extends JDialog {
 
         if (pertanyaan[0] == null ||
                 pertanyaan[0].trim().isEmpty()) {
-            tampilkanPesan(
-                    "Email tidak ditemukan atau belum memiliki pertanyaan keamanan."
-            );
+            tampilkanPesan("Pertanyaan keamanan tidak tersedia. Coba lagi.");
             segarkanTampilan();
             return;
         }
@@ -259,10 +227,6 @@ public class LupaPasswordForm extends JDialog {
     }
 
     private void periksaJawaban() {
-        if (sedangDibatasi()) {
-            return;
-        }
-
         String jawaban = txtJawaban.getText().trim();
 
         if (emailDiperiksa == null || jawaban.isEmpty()) {
@@ -270,21 +234,31 @@ public class LupaPasswordForm extends JDialog {
             return;
         }
 
+        // Pembatasan percobaan dilakukan di AuthService; di sini hanya menampilkan pesannya.
         boolean[] cocok = new boolean[1];
+        String[] galat = new String[1];
 
-        boolean berhasil = UiUtil.jalankan(
-                this,
-                () -> cocok[0] = auth.periksaJawabanKeamanan(
+        boolean berhasil = UiUtil.jalankan(this, () -> {
+            try {
+                cocok[0] = auth.periksaJawabanKeamanan(
                         emailDiperiksa, jawaban
-                )
-        );
+                );
+            } catch (ValidasiException e) {
+                galat[0] = e.getMessage();
+            }
+        });
 
         if (!berhasil) {
             return;
         }
 
+        if (galat[0] != null) {
+            tampilkanPesan(galat[0]);
+            return;
+        }
+
         if (!cocok[0]) {
-            catatKesalahan();
+            tampilkanPesan("Jawaban keamanan tidak sesuai.");
             return;
         }
 
@@ -296,10 +270,6 @@ public class LupaPasswordForm extends JDialog {
     }
 
     private void simpanPassword() {
-        if (sedangDibatasi()) {
-            return;
-        }
-
         if (emailDiperiksa == null) {
             tampilkanPesan("Cari pertanyaan keamanan terlebih dahulu.");
             return;
@@ -310,28 +280,27 @@ public class LupaPasswordForm extends JDialog {
                 new String(txtPasswordBaru.getPassword());
         String ulangi = new String(txtUlangi.getPassword());
 
-        String[] hasil = new String[1];
+        String[] galat = new String[1];
 
-        boolean berhasil = UiUtil.jalankan(
-                this,
-                () -> hasil[0] = auth.resetPassword(
+        boolean berhasil = UiUtil.jalankan(this, () -> {
+            try {
+                auth.resetPassword(
                         emailDiperiksa,
                         jawaban,
                         passwordBaru,
                         ulangi
-                )
-        );
+                );
+            } catch (ValidasiException e) {
+                galat[0] = e.getMessage();
+            }
+        });
 
         if (!berhasil) {
             return;
         }
 
-        if (hasil[0] != null) {
-            if (hasil[0].contains("jawaban salah")) {
-                catatKesalahan();
-            } else {
-                tampilkanPesan(hasil[0]);
-            }
+        if (galat[0] != null) {
+            tampilkanPesan(galat[0]);
             return;
         }
 
