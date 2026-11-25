@@ -49,6 +49,7 @@ public class PelaporFrame extends BaseFrame {
         mulai();
     }
 
+
     // ---------------------------------------------------------------- Buat Laporan
     private class BuatLaporanHalaman extends Halaman {
         private final JRadioButton rbHilang = new JRadioButton("Barang hilang", true);
@@ -57,7 +58,7 @@ public class PelaporFrame extends BaseFrame {
         private final JTextField txtNama = Tema.isian(new JTextField(30));
         private final JTextArea txtDeskripsi = Tema.isian(new JTextArea(4, 30));
         private final JTextField txtLokasi = Tema.isian(new JTextField(30));
-        private final JTextField txtWaktu = Tema.isian(new JTextField(16));
+        private final PemilihWaktu pemilihWaktu = new PemilihWaktu();
         private final JTextField txtFoto = Tema.isian(new JTextField(24));
 
         BuatLaporanHalaman() {
@@ -85,16 +86,15 @@ public class PelaporFrame extends BaseFrame {
             form.tambah("Nama barang", txtNama);
             form.tambah("Deskripsi", new JScrollPane(txtDeskripsi));
             form.tambah("Lokasi", txtLokasi);
-            form.tambah("Waktu kejadian", txtWaktu);
+            form.tambah("Waktu kejadian", pemilihWaktu);
             form.tambah("Foto (jika ada)", foto);
             form.tambahBaris(Tema.aksen("Kirim laporan", e -> kirim()));
             form.isiSisa();
             add(new Kartu("Formulir laporan").isi(form, BorderLayout.CENTER), BorderLayout.CENTER);
-            txtWaktu.setToolTipText("Format yyyy-MM-dd HH:mm, contoh 2026-11-20 09:30");
         }
 
         @Override public String judul() { return "Buat Laporan"; }
-        @Override public String subjudul() { return "Laporkan barang yang hilang atau yang Anda temukan. Waktu: yyyy-MM-dd HH:mm"; }
+        @Override public String subjudul() { return "Laporkan barang yang hilang atau yang Anda temukan."; }
 
         private void pilihFoto() {
             JFileChooser fc = new JFileChooser();
@@ -107,7 +107,7 @@ public class PelaporFrame extends BaseFrame {
             UiUtil.jalankan(this, () -> {
                 Kategori k = (Kategori) cbKategori.getSelectedItem();
                 if (k == null) throw new ValidasiException("Belum ada kategori. Hubungi Admin.");
-                LocalDateTime waktu = UiUtil.parseWaktu(txtWaktu.getText());
+                LocalDateTime waktu = pemilihWaktu.getWaktu().withSecond(0).withNano(0);
                 JenisLaporan jenis = rbHilang.isSelected() ? JenisLaporan.HILANG : JenisLaporan.TEMUAN;
                 String foto = txtFoto.getText().trim().isEmpty() ? null : txtFoto.getText().trim();
                 LaporanBarang l = pelapor.buatLaporan(jenis, k.getIdKategori(), txtNama.getText(),
@@ -120,6 +120,7 @@ public class PelaporFrame extends BaseFrame {
                 txtDeskripsi.setText("");
                 txtLokasi.setText("");
                 txtFoto.setText("");
+                pemilihWaktu.setSekarang();
             });
         }
 
@@ -127,11 +128,25 @@ public class PelaporFrame extends BaseFrame {
         public void refresh() {
             UiUtil.jalankan(this, () -> {
                 Object terpilih = cbKategori.getSelectedItem();
+                List<Kategori> daftarKategori = new ArrayList<>(new KategoriService().getSemua());
+
+                Kategori lainnya = null;
+                for (Kategori k : daftarKategori) {
+                    if ("lainnya".equalsIgnoreCase(k.toString().trim())) {
+                        lainnya = k;
+                        break;
+                    }
+                }
+                if (lainnya != null) {
+                    daftarKategori.remove(lainnya);
+                    daftarKategori.add(lainnya);
+                }
+
                 cbKategori.removeAllItems();
-                for (Kategori k : new KategoriService().getSemua()) cbKategori.addItem(k);
+                for (Kategori k : daftarKategori) cbKategori.addItem(k);
                 if (terpilih != null) cbKategori.setSelectedItem(terpilih);
             });
-            txtWaktu.setText(LocalDateTime.now().withSecond(0).withNano(0).format(UiUtil.FORMAT_WAKTU));
+            pemilihWaktu.setSekarang();
         }
     }
 
