@@ -16,7 +16,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
-import java.awt.BorderLayout;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -25,15 +25,19 @@ import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.BasicStroke;
 import java.awt.RenderingHints;
 
-// Halaman login. Setelah berhasil, membuka jendela sesuai peran pengguna.
+// Halaman login dan akses ke pendaftaran serta lupa password.
 public class LoginForm extends JFrame {
 
     private final AuthService auth = new AuthService();
-    private final JTextField txtEmail = Tema.isian(new JTextField(22));
-    private final JPasswordField txtPassword = Tema.isian(new JPasswordField(22));
+
+    private final JTextField txtEmail =
+            Tema.isian(new JTextField(22));
+
+    private final JPasswordField txtPassword =
+            Tema.isian(new JPasswordField(22));
+
     private final JLabel pesan = new JLabel(" ");
 
     public LoginForm() {
@@ -64,14 +68,12 @@ public class LoginForm extends JFrame {
                 int w = getWidth();
                 int h = getHeight();
 
-                // Dasar gradien
                 g.setPaint(new GradientPaint(
                         0, 0, Tema.TEAL_GELAP,
                         0, h, Tema.TEAL_TERANG
                 ));
                 g.fillRect(0, 0, w, h);
 
-                // Tekstur garis diagonal
                 g.setColor(new Color(255, 255, 255, 10));
                 g.setStroke(new BasicStroke(0.5f));
 
@@ -79,17 +81,17 @@ public class LoginForm extends JFrame {
                     g.drawLine(x, h, x + h, 0);
                 }
 
-                // Kaca pembesar
                 int r = 135;
                 int gagang = 95;
+
                 double sudut = Math.toRadians(45);
                 double cos = Math.cos(sudut);
                 double sin = Math.sin(sudut);
 
                 int pangkal = r + 6;
                 int ujung = pangkal + gagang;
+                int tengahGagang = pangkal + gagang / 2;
 
-                int tengahGagang = pangkal + (gagang / 2);
                 int cx = (int) (w - tengahGagang * cos);
                 int cy = (int) (h - 24 - ujung * sin);
 
@@ -113,7 +115,6 @@ public class LoginForm extends JFrame {
                         (int) (cy + ujung * sin)
                 );
 
-                // Garis dekorasi
                 g.setColor(Tema.AMBER);
                 g.fillRect(0, 0, 6, h);
                 g.fillRoundRect(48, 200, 180, 6, 6, 6);
@@ -125,7 +126,9 @@ public class LoginForm extends JFrame {
         };
 
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        p.setBorder(BorderFactory.createEmptyBorder(48, 48, 48, 40));
+        p.setBorder(
+                BorderFactory.createEmptyBorder(48, 48, 48, 40)
+        );
 
         JLabel a = new JLabel("Sistem Informasi");
         a.setFont(new Font("Segoe UI", Font.PLAIN, 20));
@@ -161,7 +164,9 @@ public class LoginForm extends JFrame {
 
         p.setBackground(Color.WHITE);
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        p.setBorder(BorderFactory.createEmptyBorder(52, 52, 30, 52));
+        p.setBorder(
+                BorderFactory.createEmptyBorder(52, 52, 30, 52)
+        );
 
         JLabel judul = new JLabel("Masuk");
         judul.setFont(new Font("Segoe UI", Font.BOLD, 28));
@@ -202,7 +207,28 @@ public class LoginForm extends JFrame {
         p.add(masuk);
         getRootPane().setDefaultButton(masuk);
 
-        p.add(Box.createVerticalStrut(14));
+        p.add(Box.createVerticalStrut(10));
+
+        // Tombol lupa password
+        JButton lupa = new JButton("Lupa Password?");
+        lupa.setFont(Tema.HURUF_KECIL);
+        lupa.setForeground(Tema.TEAL_GELAP);
+        lupa.setBackground(Color.WHITE);
+        lupa.setBorderPainted(false);
+        lupa.setContentAreaFilled(false);
+        lupa.setFocusPainted(false);
+        lupa.setCursor(
+                new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR)
+        );
+        lupa.setAlignmentX(LEFT_ALIGNMENT);
+        lupa.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 30)
+        );
+
+        lupa.addActionListener(e -> bukaLupaPassword());
+        p.add(lupa);
+
+        p.add(Box.createVerticalStrut(12));
 
         JPanel barisDaftar = new JPanel(
                 new FlowLayout(FlowLayout.LEFT, 0, 0)
@@ -220,7 +246,10 @@ public class LoginForm extends JFrame {
 
         barisDaftar.add(belum);
         barisDaftar.add(
-                Tema.sekunder("Daftar sebagai Pelapor", e -> bukaDaftar())
+                Tema.sekunder(
+                        "Daftar sebagai Pelapor",
+                        e -> bukaDaftar()
+                )
         );
 
         p.add(barisDaftar);
@@ -229,7 +258,9 @@ public class LoginForm extends JFrame {
         return p;
     }
 
-    private javax.swing.JComponent rata(javax.swing.JComponent c) {
+    private javax.swing.JComponent rata(
+            javax.swing.JComponent c) {
+
         c.setAlignmentX(LEFT_ALIGNMENT);
         c.setMaximumSize(
                 new Dimension(Integer.MAX_VALUE, 38)
@@ -238,7 +269,14 @@ public class LoginForm extends JFrame {
         return c;
     }
 
-    // Membuka halaman pendaftaran
+    private void bukaLupaPassword() {
+        LupaPasswordForm form = new LupaPasswordForm(this, auth);
+        form.setVisible(true);
+
+        txtPassword.setText("");
+        pesan.setText(" ");
+    }
+
     private void bukaDaftar() {
         DaftarForm form = new DaftarForm(this, auth);
         form.setVisible(true);
@@ -256,7 +294,6 @@ public class LoginForm extends JFrame {
         }
     }
 
-    // Proses login dan pemeriksaan hak akses
     private void login() {
         User[] hasil = new User[1];
 
