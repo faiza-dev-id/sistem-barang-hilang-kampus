@@ -18,6 +18,11 @@ import service.PencocokanService;
 import service.PenggunaService;
 import service.RiwayatService;
 
+import javax.imageio.ImageIO;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -27,11 +32,22 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dialog;
+import java.awt.Dimension;
+import java.awt.Image;
+import java.awt.Window;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.Map;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 // Jendela Admin: verifikasi, pencocokan, klaim, pengguna, kategori, rekap, dan riwayat.
 public class AdminFrame extends BaseFrame {
@@ -211,14 +227,223 @@ public class AdminFrame extends BaseFrame {
         @Override public String judul() { return "Klaim"; }
         @Override public String subjudul() { return "Periksa bukti kepemilikan dan tinjau ulang klaim bila penyerahan dibatalkan."; }
 
+        // Menampilkan keterangan dan foto bukti kepemilikan dalam jendela preview.
         private void lihatBukti() {
             int r = tMasuk.getSelectedRow();
-            if (r < 0) { UiUtil.info(this, "Pilih satu klaim."); return; }
-            JTextArea area = new JTextArea(String.valueOf(tMasuk.getValueAt(r, 4)), 8, 50);
-            area.setEditable(false);
-            area.setLineWrap(true);
-            area.setWrapStyleWord(true);
-            JOptionPane.showMessageDialog(this, new JScrollPane(area), "Bukti kepemilikan", JOptionPane.PLAIN_MESSAGE);
+            if (r < 0) {
+                UiUtil.info(this, "Pilih satu klaim terlebih dahulu.");
+                return;
+            }
+
+            String bukti = String.valueOf(tMasuk.getValueAt(r, 4));
+            String pathFoto = ambilPathLampiran(bukti);
+            String keterangan = ambilKeteranganBukti(bukti);
+
+            JDialog dialog = new JDialog(
+                    (Window) SwingUtilities.getWindowAncestor(this),
+                    "Preview Bukti Kepemilikan",
+                    Dialog.ModalityType.APPLICATION_MODAL
+            );
+            dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+
+            JPanel isi = new JPanel(new BorderLayout(12, 12));
+            isi.setBorder(BorderFactory.createEmptyBorder(18, 18, 16, 18));
+            isi.setBackground(Color.WHITE);
+
+            JLabel judul = new JLabel("Bukti Kepemilikan");
+            judul.setFont(Tema.HURUF.deriveFont(java.awt.Font.BOLD, 20f));
+            judul.setForeground(Tema.TEAL_GELAP);
+
+            JLabel subjudul = new JLabel(
+                    "Periksa keterangan dan foto yang dilampirkan oleh Pelapor."
+            );
+            subjudul.setFont(Tema.HURUF_KECIL);
+            subjudul.setForeground(Tema.TEKS_REDUP);
+
+            JPanel header = new JPanel(new BorderLayout(0, 5));
+            header.setOpaque(false);
+            header.add(judul, BorderLayout.NORTH);
+            header.add(subjudul, BorderLayout.SOUTH);
+
+            JTextArea areaKeterangan = new JTextArea(
+                    keterangan.isEmpty() ? "Tidak ada keterangan tambahan." : keterangan,
+                    3, 40
+            );
+            areaKeterangan.setEditable(false);
+            areaKeterangan.setLineWrap(true);
+            areaKeterangan.setWrapStyleWord(true);
+            areaKeterangan.setFont(Tema.HURUF);
+            areaKeterangan.setBackground(new Color(247, 250, 250));
+            areaKeterangan.setBorder(BorderFactory.createEmptyBorder(9, 10, 9, 10));
+
+            JPanel panelKeterangan = new JPanel(new BorderLayout(0, 6));
+            panelKeterangan.setOpaque(false);
+            JLabel labelKeterangan = new JLabel("Keterangan Pelapor");
+            labelKeterangan.setFont(Tema.HURUF.deriveFont(java.awt.Font.BOLD, 12f));
+            labelKeterangan.setForeground(Tema.TEAL_GELAP);
+            panelKeterangan.add(labelKeterangan, BorderLayout.NORTH);
+            panelKeterangan.add(new JScrollPane(areaKeterangan), BorderLayout.CENTER);
+
+            JPanel panelFoto = new JPanel(new BorderLayout());
+            panelFoto.setBackground(new Color(242, 247, 247));
+            panelFoto.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(211, 225, 225)),
+                    BorderFactory.createEmptyBorder(8, 8, 8, 8)
+            ));
+            panelFoto.setPreferredSize(new Dimension(760, 410));
+
+            final BufferedImage gambar;
+            if (pathFoto == null || pathFoto.trim().isEmpty()) {
+                gambar = null;
+                tampilkanPesanFoto(panelFoto,
+                        "Belum ada foto yang dilampirkan.",
+                        "Pelapor hanya mengisi keterangan bukti kepemilikan.");
+            } else {
+                File fileFoto = new File(pathFoto);
+                if (!fileFoto.isFile()) {
+                    gambar = null;
+                    tampilkanPesanFoto(panelFoto,
+                            "Foto bukti tidak ditemukan.",
+                            "Periksa kembali lokasi file: " + pathFoto);
+                } else {
+                    BufferedImage hasilBaca = null;
+                    try {
+                        hasilBaca = ImageIO.read(fileFoto);
+                    } catch (IOException ex) {
+                        tampilkanPesanFoto(panelFoto,
+                                "Foto tidak dapat dibuka.",
+                                "File mungkin rusak atau formatnya tidak didukung.");
+                    }
+
+                    gambar = hasilBaca;
+                    if (gambar != null) {
+                        JLabel labelFoto = new JLabel(buatIconSkala(gambar, 720, 390));
+                        labelFoto.setHorizontalAlignment(JLabel.CENTER);
+                        panelFoto.add(labelFoto, BorderLayout.CENTER);
+                    } else if (panelFoto.getComponentCount() == 0) {
+                        tampilkanPesanFoto(panelFoto,
+                                "File lampiran bukan gambar yang dapat ditampilkan.",
+                                "Gunakan file JPG, JPEG, PNG, atau format gambar yang didukung.");
+                    }
+                }
+            }
+
+            JLabel namaFile = new JLabel(
+                    pathFoto == null ? "Lampiran: tidak ada"
+                            : "Lampiran: " + new File(pathFoto).getName()
+            );
+            namaFile.setFont(Tema.HURUF_KECIL);
+            namaFile.setForeground(Tema.TEKS_REDUP);
+
+            JPanel areaFoto = new JPanel(new BorderLayout(0, 6));
+            areaFoto.setOpaque(false);
+            areaFoto.add(panelFoto, BorderLayout.CENTER);
+            areaFoto.add(namaFile, BorderLayout.SOUTH);
+
+            JButton tutup = Tema.sekunder("Tutup", e -> dialog.dispose());
+            JButton ukuranPenuh = Tema.utama("Lihat ukuran penuh", e -> {
+                if (gambar != null) {
+                    tampilkanFotoUkuranPenuh(dialog, gambar);
+                }
+            });
+            ukuranPenuh.setEnabled(gambar != null);
+
+            JPanel tombol = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+            tombol.setOpaque(false);
+            tombol.add(tutup);
+            tombol.add(ukuranPenuh);
+
+            JPanel tengah = new JPanel(new BorderLayout(0, 10));
+            tengah.setOpaque(false);
+            tengah.add(panelKeterangan, BorderLayout.NORTH);
+            tengah.add(areaFoto, BorderLayout.CENTER);
+
+            isi.add(header, BorderLayout.NORTH);
+            isi.add(tengah, BorderLayout.CENTER);
+            isi.add(tombol, BorderLayout.SOUTH);
+
+            dialog.setContentPane(isi);
+            dialog.setSize(850, 700);
+            dialog.setMinimumSize(new Dimension(760, 620));
+            dialog.setLocationRelativeTo(this);
+            dialog.setVisible(true);
+        }
+
+        // Mengambil alamat foto dari format keterangan: [lampiran: alamat_file].
+        private String ambilPathLampiran(String bukti) {
+            if (bukti == null || bukti.trim().isEmpty()) return null;
+
+            Matcher matcher = Pattern.compile(
+                    "(?i)\\[lampiran:\\s*(.*?)\\s*\\]"
+            ).matcher(bukti);
+
+            if (matcher.find()) {
+                return matcher.group(1).trim();
+            }
+            return null;
+        }
+
+        // Memisahkan keterangan agar alamat file tidak ikut memenuhi tampilan.
+        private String ambilKeteranganBukti(String bukti) {
+            if (bukti == null) return "";
+            return bukti.replaceAll(
+                    "(?i)\\s*\\[lampiran:\\s*.*?\\]\\s*",
+                    " "
+            ).trim();
+        }
+
+        // Menyesuaikan ukuran foto tanpa mengubah perbandingan panjang dan lebarnya.
+        private ImageIcon buatIconSkala(BufferedImage gambar, int batasLebar, int batasTinggi) {
+            double skala = Math.min(
+                    (double) batasLebar / gambar.getWidth(),
+                    (double) batasTinggi / gambar.getHeight()
+            );
+            skala = Math.min(skala, 1.0);
+
+            int lebar = Math.max(1, (int) (gambar.getWidth() * skala));
+            int tinggi = Math.max(1, (int) (gambar.getHeight() * skala));
+
+            Image hasil = gambar.getScaledInstance(lebar, tinggi, Image.SCALE_SMOOTH);
+            return new ImageIcon(hasil);
+        }
+
+        // Menampilkan pesan ketika lampiran tidak tersedia atau tidak dapat dibaca.
+        private void tampilkanPesanFoto(JPanel panel, String judul, String keterangan) {
+            JPanel pesan = new JPanel(new GridLayout(2, 1, 0, 8));
+            pesan.setOpaque(false);
+
+            JLabel teksJudul = new JLabel(judul, JLabel.CENTER);
+            teksJudul.setFont(Tema.HURUF.deriveFont(java.awt.Font.BOLD, 15f));
+            teksJudul.setForeground(Tema.TEAL_GELAP);
+
+            JLabel teksKeterangan = new JLabel(
+                    "<html><div style='text-align:center;'>" + keterangan + "</div></html>",
+                    JLabel.CENTER
+            );
+            teksKeterangan.setFont(Tema.HURUF_KECIL);
+            teksKeterangan.setForeground(Tema.TEKS_REDUP);
+
+            pesan.add(teksJudul);
+            pesan.add(teksKeterangan);
+            panel.add(pesan, BorderLayout.CENTER);
+        }
+
+        // Membuka foto dalam jendela lebih besar agar detail bukti mudah diperiksa.
+        private void tampilkanFotoUkuranPenuh(JDialog pemilik, BufferedImage gambar) {
+            JDialog zoom = new JDialog(
+                    pemilik,
+                    "Foto Bukti - Ukuran Besar",
+                    Dialog.ModalityType.APPLICATION_MODAL
+            );
+
+            JLabel foto = new JLabel(buatIconSkala(gambar, 1100, 760));
+            foto.setHorizontalAlignment(JLabel.CENTER);
+            foto.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
+            zoom.setContentPane(new JScrollPane(foto));
+            zoom.setSize(1160, 850);
+            zoom.setLocationRelativeTo(pemilik);
+            zoom.setVisible(true);
         }
 
         private void verifikasi(boolean valid) {
