@@ -14,8 +14,7 @@ import java.util.Map;
 
 public class AuthService {
 
-    // Pilihan pertanyaan keamanan. Dipakai form pendaftaran, dan sebagai pertanyaan pengganti
-    // untuk email yang tidak punya pertanyaan (supaya keberadaan akun tidak bocor).
+    // Pilihan pertanyaan keamanan untuk form pendaftaran.
     public static final String[] PERTANYAAN_KEAMANAN = {
             "Apa nama panggilan masa kecilmu?",
             "Apa nama hewan peliharaan pertamamu?",
@@ -28,6 +27,7 @@ public class AuthService {
     // Disimpan statis supaya tidak hilang saat dialog ditutup atau objek AuthService dibuat ulang.
     private static final int BATAS_PERCOBAAN = 5;
     private static final long DURASI_KUNCI_MS = 5 * 60 * 1000L;
+    private static final String PESAN_EMAIL_TIDAK_TERDAFTAR = "Email belum terdaftar.";
     private static final String PESAN_JAWABAN_SALAH = "Jawaban keamanan tidak sesuai.";
 
     private static final class Percobaan {
@@ -127,34 +127,36 @@ public class AuthService {
         }
     }
 
-    // Mengambil pertanyaan keamanan dari email. Email yang tidak terdaftar atau belum punya
-    // pertanyaan mendapat pertanyaan pengganti yang selalu sama untuk email itu, sehingga
-    // penyerang tidak bisa mengetahui apakah sebuah email punya akun.
+    // Mengambil pertanyaan keamanan dari email. Melempar ValidasiException jika email
+    // tidak terdaftar atau belum mengatur pertanyaan keamanan, sehingga alur tidak bisa lanjut.
     public String ambilPertanyaanKeamanan(String email)
             throws SistemException {
 
         if (kosong(email)) {
-            return null;
+            throw new ValidasiException("Email wajib diisi.");
         }
+
+        String emailBersih = email.trim().toLowerCase();
 
         try (Sesi sesi = Sesi.baca()) {
-            String asli = new PenggunaDao(sesi.koneksi())
-                    .cariPertanyaanKeamanan(email.trim());
+            PenggunaDao dao = new PenggunaDao(sesi.koneksi());
+            User user = dao.cariByEmail(emailBersih);
 
-            if (asli != null && !asli.trim().isEmpty()) {
-                return asli;
+            if (user == null) {
+                throw new ValidasiException(PESAN_EMAIL_TIDAK_TERDAFTAR);
             }
-        }
 
-        int indeks = Math.floorMod(
-                email.trim().toLowerCase().hashCode(),
-                PERTANYAAN_KEAMANAN.length
-        );
-        return PERTANYAAN_KEAMANAN[indeks];
+            String pertanyaan = dao.cariPertanyaanKeamanan(emailBersih);
+            if (pertanyaan == null || pertanyaan.trim().isEmpty()) {
+                throw new ValidasiException("Akun ini belum memiliki pertanyaan keamanan.");
+            }
+
+            return pertanyaan.trim();
+        }
     }
 
-    // Memeriksa jawaban keamanan. Salah 5 kali berturut-turut mengunci email itu selama 5 menit
-    // (ValidasiException), termasuk untuk jawaban yang benar selama masa kunci.
+    // Memeriksa jawaban keamanan. Menghentikan proses jika email tidak terdaftar,
+    // dan mengunci email selama 5 menit setelah 5 kali salah berturut-turut.
     public boolean periksaJawabanKeamanan(String email, String jawaban)
             throws SistemException {
 
@@ -165,15 +167,26 @@ public class AuthService {
         String kunci = kunciPercobaan(email);
         pastikanTidakDikunci(kunci);
 
-        boolean cocok = jawabanCocok(email, jawaban);
+        try (Sesi sesi = Sesi.baca()) {
+            PenggunaDao dao = new PenggunaDao(sesi.koneksi());
+            User user = dao.cariByEmail(kunci);
 
-        if (cocok) {
-            bersihkanPercobaan(kunci);
-        } else {
-            catatGagal(kunci);
+            if (user == null) {
+                throw new ValidasiException(PESAN_EMAIL_TIDAK_TERDAFTAR);
+            }
+
+            String hash = dao.cariJawabanKeamananHash(kunci);
+            boolean cocok = hash != null
+                    && PasswordUtil.cocok(jawaban.trim().toLowerCase(), hash);
+
+            if (cocok) {
+                bersihkanPercobaan(kunci);
+            } else {
+                catatGagal(kunci);
+            }
+
+            return cocok;
         }
-
-        return cocok;
     }
 
     // Mengganti password setelah jawaban keamanan cocok. Memakai pembatasan percobaan yang sama
@@ -202,10 +215,13 @@ public class AuthService {
         try (Sesi sesi = Sesi.transaksi()) {
             PenggunaDao dao = new PenggunaDao(sesi.koneksi());
 
-            User user = dao.cariByEmail(email.trim());
-            String hash = dao.cariJawabanKeamananHash(email.trim());
+            User user = dao.cariByEmail(kunci);
+            if (user == null) {
+                throw new ValidasiException(PESAN_EMAIL_TIDAK_TERDAFTAR);
+            }
 
-            boolean cocok = user != null && hash != null
+            String hash = dao.cariJawabanKeamananHash(kunci);
+            boolean cocok = hash != null
                     && PasswordUtil.cocok(jawaban.trim().toLowerCase(), hash);
 
             if (!cocok) {
@@ -238,19 +254,6 @@ public class AuthService {
     }
 
     // ------------------------------------------------------------ pembantu
-
-    private boolean jawabanCocok(String email, String jawaban)
-            throws SistemException {
-
-        try (Sesi sesi = Sesi.baca()) {
-            String hash = new PenggunaDao(sesi.koneksi())
-                    .cariJawabanKeamananHash(email.trim());
-
-            return hash != null && PasswordUtil.cocok(
-                    jawaban.trim().toLowerCase(), hash
-            );
-        }
-    }
 
     private static boolean kosong(String teks) {
         return teks == null || teks.trim().isEmpty();
