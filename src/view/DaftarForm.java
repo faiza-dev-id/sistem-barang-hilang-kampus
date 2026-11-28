@@ -19,16 +19,12 @@ public class DaftarForm extends JDialog {
     private final JPasswordField txtPassword = Tema.isian(new JPasswordField(22));
     private final JPasswordField txtUlangi = Tema.isian(new JPasswordField(22));
 
-    private final JComboBox<String> pilihPertanyaan =
-            new JComboBox<>(daftarPertanyaan());
-
-    private final JTextField txtJawaban = Tema.isian(new JTextField(22));
     private final JLabel pesan = new JLabel(" ");
 
     private String emailTerdaftar;
 
     public DaftarForm(JFrame induk, AuthService auth) {
-        super(induk, "Daftar Akun Pelapor", true);
+        super(induk, "Daftar Akun Pelapor - " + Tema.NAMA_PENDEK, true);
         this.auth = auth;
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -60,25 +56,6 @@ public class DaftarForm extends JDialog {
         tambah(p, "No. telepon (opsional)", txtNoTelepon);
         tambah(p, "Password (minimal 8 karakter)", txtPassword);
         tambah(p, "Ulangi password", txtUlangi);
-
-        pilihPertanyaan.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        pilihPertanyaan.setBackground(Color.WHITE);
-        pilihPertanyaan.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 38)
-        );
-
-        tambah(p, "Pertanyaan keamanan", pilihPertanyaan);
-        tambah(p, "Jawaban keamanan", txtJawaban);
-
-        JLabel info = new JLabel(
-                "<html>Ingat jawaban ini untuk mengatur ulang password.</html>"
-        );
-        info.setFont(Tema.HURUF_KECIL);
-        info.setForeground(Color.GRAY);
-        info.setAlignmentX(LEFT_ALIGNMENT);
-
-        p.add(info);
-        p.add(Box.createVerticalStrut(12));
 
         pesan.setForeground(Tema.BAHAYA);
         pesan.setFont(Tema.HURUF_KECIL);
@@ -125,17 +102,6 @@ public class DaftarForm extends JDialog {
         setLocationRelativeTo(induk);
     }
 
-    // Pilihan pertanyaan diambil dari AuthService agar sama dengan yang dipakai di sana.
-    private static String[] daftarPertanyaan() {
-        String[] sumber = AuthService.PERTANYAAN_KEAMANAN;
-        String[] hasil = new String[sumber.length + 1];
-
-        hasil[0] = "Pilih pertanyaan keamanan";
-        System.arraycopy(sumber, 0, hasil, 1, sumber.length);
-
-        return hasil;
-    }
-
     private void tambah(JPanel p, String teks, JComponent isian) {
         JLabel label = Tema.label(teks);
 
@@ -153,20 +119,6 @@ public class DaftarForm extends JDialog {
 
     private void daftar() {
 
-        if (pilihPertanyaan.getSelectedIndex() == 0) {
-            pesan.setText("Pilih pertanyaan keamanan terlebih dahulu.");
-            return;
-        }
-
-        String jawaban = txtJawaban.getText().trim();
-
-        if (jawaban.isEmpty()) {
-            pesan.setText("Jawaban keamanan wajib diisi.");
-            return;
-        }
-
-        String pertanyaan = (String) pilihPertanyaan.getSelectedItem();
-
         String[] galat = new String[1];
 
         boolean berjalan = UiUtil.jalankan(this, () -> {
@@ -177,9 +129,7 @@ public class DaftarForm extends JDialog {
                         txtNoIdentitas.getText(),
                         txtNoTelepon.getText(),
                         new String(txtPassword.getPassword()),
-                        new String(txtUlangi.getPassword()),
-                        pertanyaan,
-                        jawaban
+                        new String(txtUlangi.getPassword())
                 );
             } catch (ValidasiException e) {
                 galat[0] = e.getMessage();

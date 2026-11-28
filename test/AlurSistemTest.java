@@ -173,27 +173,25 @@ public class AlurSistemTest {
         cek("password tersimpan sebagai hash", pengguna.cariById(pemilik.getIdUser()).getPasswordHash().startsWith("pbkdf2$"));
 
         System.out.println("Lupa password");
-        String pertanyaanUji = AuthService.PERTANYAAN_KEAMANAN[0];
-        auth.daftarPelapor("Lupa Satu", "lupa1@usu.ac.id", "251402333", "081234567891", "lupa12345", "lupa12345", pertanyaanUji, "Bobi");
-        auth.daftarPelapor("Lupa Dua", "lupa2@usu.ac.id", "251402444", "081234567892", "lupa12345", "lupa12345", pertanyaanUji, "Bobi");
-        auth.daftarPelapor("Lupa Tiga", "lupa3@usu.ac.id", "251402555", "081234567893", "lupa12345", "lupa12345", pertanyaanUji, "Bobi");
-        cek("pertanyaan keamanan akun terdaftar", pertanyaanUji.equals(auth.ambilPertanyaanKeamanan("lupa1@usu.ac.id")));
-        String pengganti = auth.ambilPertanyaanKeamanan("tidak@ada.id");
-        cek("email tak terdaftar tetap mendapat pertanyaan (akun tidak bocor)", pengganti != null && pengganti.equals(auth.ambilPertanyaanKeamanan("tidak@ada.id")));
-        cek("jawaban benar diterima (tanpa peka huruf besar dan spasi)", auth.periksaJawabanKeamanan("lupa1@usu.ac.id", "  BOBI "));
+        auth.daftarPelapor("Lupa Satu", "lupa1@usu.ac.id", "251402333", "081234567891", "lupa12345", "lupa12345");
+        auth.daftarPelapor("Lupa Dua", "lupa2@usu.ac.id", "251402444", "081234567892", "lupa12345", "lupa12345");
+        auth.daftarPelapor("Lupa Tiga", "lupa3@usu.ac.id", "251402555", "081234567893", "lupa12345", "lupa12345");
+        cek("identitas benar diterima (spasi diabaikan)", auth.verifikasiIdentitas("lupa1@usu.ac.id", "  251402333 "));
+        cek("identitas salah ditolak", !auth.verifikasiIdentitas("lupa1@usu.ac.id", "251402999"));
         boolean empatSalahDitolak = true;
-        for (int i = 0; i < 4; i++) empatSalahDitolak &= !auth.periksaJawabanKeamanan("lupa1@usu.ac.id", "salah");
-        cek("4 jawaban salah ditolak tanpa mengunci", empatSalahDitolak);
-        cek("jawaban salah ke-5 mengunci email", melempar(ValidasiException.class, () -> auth.periksaJawabanKeamanan("lupa1@usu.ac.id", "salah")));
-        cek("jawaban benar tetap ditolak selama dikunci", melempar(ValidasiException.class, () -> auth.periksaJawabanKeamanan("lupa1@usu.ac.id", "bobi")));
-        cek("reset password ditolak selama dikunci", melempar(ValidasiException.class, () -> auth.resetPassword("lupa1@usu.ac.id", "bobi", "baru12345", "baru12345")));
+        for (int i = 0; i < 4; i++) empatSalahDitolak &= !auth.verifikasiIdentitas("lupa1@usu.ac.id", "salah");
+        cek("4 verifikasi salah ditolak tanpa mengunci", empatSalahDitolak);
+        cek("verifikasi salah ke-5 mengunci email", melempar(ValidasiException.class, () -> auth.verifikasiIdentitas("lupa1@usu.ac.id", "salah")));
+        cek("identitas benar tetap ditolak selama dikunci", melempar(ValidasiException.class, () -> auth.verifikasiIdentitas("lupa1@usu.ac.id", "251402333")));
+        cek("reset password ditolak selama dikunci", melempar(ValidasiException.class, () -> auth.resetPassword("lupa1@usu.ac.id", "251402333", "baru12345", "baru12345")));
         for (int i = 0; i < 12; i++) melempar(ValidasiException.class, () -> auth.resetPassword("lupa2@usu.ac.id", "salah", "baru12345", "baru12345"));
-        cek("12 tebakan lewat resetPassword tidak menembus batas",
-                melempar(ValidasiException.class, () -> auth.resetPassword("lupa2@usu.ac.id", "bobi", "baru12345", "baru12345"))
+        cek("12 percobaan lewat resetPassword tidak menembus batas",
+                melempar(ValidasiException.class, () -> auth.resetPassword("lupa2@usu.ac.id", "251402444", "baru12345", "baru12345"))
                         && auth.login("lupa2@usu.ac.id", "lupa12345") != null && auth.login("lupa2@usu.ac.id", "baru12345") == null);
-        cek("password baru kurang dari 8 karakter ditolak", melempar(ValidasiException.class, () -> auth.resetPassword("lupa3@usu.ac.id", "bobi", "1234567", "1234567")));
-        auth.resetPassword("lupa3@usu.ac.id", "bobi", "baru12345", "baru12345");
-        cek("reset password berhasil dengan jawaban benar", auth.login("lupa3@usu.ac.id", "baru12345") != null && auth.login("lupa3@usu.ac.id", "lupa12345") == null);
+        cek("email tak terdaftar ditolak", melempar(ValidasiException.class, () -> auth.resetPassword("tidak@ada.id", "251402333", "baru12345", "baru12345")));
+        cek("password baru kurang dari 8 karakter ditolak", melempar(ValidasiException.class, () -> auth.resetPassword("lupa3@usu.ac.id", "251402555", "1234567", "1234567")));
+        auth.resetPassword("lupa3@usu.ac.id", "251402555", "baru12345", "baru12345");
+        cek("reset password berhasil dengan identitas benar", auth.login("lupa3@usu.ac.id", "baru12345") != null && auth.login("lupa3@usu.ac.id", "lupa12345") == null);
 
         System.out.println("Transaksi");
         try (Sesi s = Sesi.transaksi()) {

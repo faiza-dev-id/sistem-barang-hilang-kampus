@@ -8,7 +8,6 @@ import model.Petugas;
 import model.User;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -145,69 +144,5 @@ public class PenggunaDao extends DaoDasar implements Dao<User> {
 
     public int jumlah() throws DatabaseException {
         return hitung("SELECT COUNT(*) FROM pengguna");
-    }
-
-    // ==================== PERTANYAAN KEAMANAN ====================
-
-    // Menyimpan pertanyaan keamanan dan hash jawaban
-    public void simpanKeamanan(int idUser, String pertanyaan, String jawabanHash)
-            throws DatabaseException {
-
-        ubah(
-                "UPDATE pengguna SET pertanyaan_keamanan = ?, jawaban_keamanan_hash = ? WHERE id_user = ?",
-                pertanyaan,
-                jawabanHash,
-                idUser
-        );
-    }
-
-    // Mengambil pertanyaan keamanan berdasarkan email
-    public String cariPertanyaanKeamanan(String email)
-            throws DatabaseException {
-
-        String sql =
-                "SELECT pertanyaan_keamanan FROM pengguna WHERE LOWER(email) = LOWER(?)";
-
-        try (PreparedStatement ps = k.prepareStatement(sql)) {
-            ps.setString(1, email);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getString("pertanyaan_keamanan");
-                }
-                return null;
-            }
-
-        } catch (SQLException e) {
-            throw new DatabaseException(
-                    "Gagal mengambil pertanyaan keamanan: " + e.getMessage(),
-                    e
-            );
-        }
-    }
-
-    // Mengambil hash jawaban keamanan berdasarkan email
-    public String cariJawabanKeamananHash(String email)
-            throws DatabaseException {
-
-        String sql =
-                "SELECT jawaban_keamanan_hash FROM pengguna WHERE LOWER(email) = LOWER(?)";
-
-        try (PreparedStatement ps = k.prepareStatement(sql)) {
-            ps.setString(1, email);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getString("jawaban_keamanan_hash");
-                }
-                return null;
-            }
-
-        } catch (SQLException e) {
-            throw new DatabaseException(
-                    "Gagal mengambil jawaban keamanan: " + e.getMessage(),
-                    e
-            );
-        }
     }
 }

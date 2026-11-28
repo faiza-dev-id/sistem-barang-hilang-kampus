@@ -17,7 +17,8 @@ public class Main {
                     + "\n\nLangkah memeriksa:\n1. Nyalakan MySQL/MariaDB (di XAMPP: tombol Start pada MySQL).\n"
                     + "2. Periksa user dan password di config/database.properties.\n"
                     + "3. Pastikan driver ada di folder lib dan terdaftar sebagai library project.",
-                    "Database tidak dapat dibuka", JOptionPane.ERROR_MESSAGE);
+                    Tema.NAMA_PENDEK + " - Database tidak dapat dibuka",
+                    JOptionPane.ERROR_MESSAGE);
             System.exit(1);
         }
         SwingUtilities.invokeLater(() -> new LoginForm().setVisible(true));

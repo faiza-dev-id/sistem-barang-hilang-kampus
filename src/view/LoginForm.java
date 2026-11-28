@@ -41,7 +41,7 @@ public class LoginForm extends JFrame {
     private final JLabel pesan = new JLabel(" ");
 
     public LoginForm() {
-        super("Login - Sistem Barang Hilang dan Temuan Kampus");
+        super("Login - " + Tema.NAMA_APLIKASI);
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setResizable(false);
@@ -130,14 +130,14 @@ public class LoginForm extends JFrame {
                 BorderFactory.createEmptyBorder(48, 48, 48, 40)
         );
 
-        JLabel a = new JLabel("Sistem Informasi");
-        a.setFont(new Font("Segoe UI", Font.PLAIN, 20));
+        JLabel a = new JLabel(Tema.NAMA_PENDEK);
+        a.setFont(new Font("Segoe UI", Font.BOLD, 28));
         a.setForeground(Tema.AMBER_PUDAR);
 
         JLabel b = new JLabel(
-                "<html>Barang Hilang<br>dan Temuan Kampus</html>"
+                "<html>Sistem Informasi Barang Hilang<br>dan Temuan Kampus</html>"
         );
-        b.setFont(new Font("Segoe UI", Font.BOLD, 30));
+        b.setFont(new Font("Segoe UI", Font.BOLD, 23));
         b.setForeground(Color.WHITE);
 
         JLabel c = new JLabel(

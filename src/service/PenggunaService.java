@@ -15,7 +15,6 @@ import model.Pelapor;
 import model.Peran;
 import model.Petugas;
 import model.User;
-import util.PasswordUtil;
 import util.Validasi;
 
 import java.util.List;

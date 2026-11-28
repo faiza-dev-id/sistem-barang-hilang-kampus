@@ -33,9 +33,7 @@ public final class SkemaDatabase {
                     "  password_hash           VARCHAR(200) NOT NULL,\n" +
                     "  peran                   VARCHAR(20) NOT NULL,\n" +
                     "  no_telepon              VARCHAR(30),\n" +
-                    "  no_identitas            VARCHAR(50) NULL UNIQUE,\n" +
-                    "  pertanyaan_keamanan     VARCHAR(255) NULL,\n" +
-                    "  jawaban_keamanan_hash   VARCHAR(255) NULL\n" +
+                    "  no_identitas            VARCHAR(50) NULL UNIQUE\n" +
                     ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
             "CREATE TABLE IF NOT EXISTS laporan (\n" +
@@ -105,7 +103,7 @@ public final class SkemaDatabase {
 
         try (Sesi sesi = Sesi.baca()) {
             buatTabel(sesi.koneksi());
-            perbaruiKolomKeamanan(sesi.koneksi());
+            hapusKolomKeamanan(sesi.koneksi());
             perbaruiNoIdentitasUnik(sesi.koneksi());
         }
 
@@ -164,33 +162,32 @@ public final class SkemaDatabase {
         }
     }
 
-    // Memastikan database lama juga memiliki kolom keamanan.
-    // Jika kolom sudah ada, tidak akan ditambahkan lagi.
-    private static void perbaruiKolomKeamanan(Connection c)
+    // Membersihkan kolom keamanan yang masih ada pada database lama.
+    private static void hapusKolomKeamanan(Connection c)
             throws DatabaseException {
 
         try {
-            if (!kolomAda(c, "pengguna", "pertanyaan_keamanan")) {
+            if (kolomAda(c, "pengguna", "pertanyaan_keamanan")) {
                 try (Statement st = c.createStatement()) {
                     st.execute(
                             "ALTER TABLE pengguna " +
-                                    "ADD COLUMN pertanyaan_keamanan VARCHAR(255) NULL"
+                                    "DROP COLUMN pertanyaan_keamanan"
                     );
                 }
             }
 
-            if (!kolomAda(c, "pengguna", "jawaban_keamanan_hash")) {
+            if (kolomAda(c, "pengguna", "jawaban_keamanan_hash")) {
                 try (Statement st = c.createStatement()) {
                     st.execute(
                             "ALTER TABLE pengguna " +
-                                    "ADD COLUMN jawaban_keamanan_hash VARCHAR(255) NULL"
+                                    "DROP COLUMN jawaban_keamanan_hash"
                     );
                 }
             }
 
         } catch (SQLException e) {
             throw new DatabaseException(
-                    "Gagal memperbarui kolom keamanan: " +
+                    "Gagal menghapus kolom keamanan: " +
                             e.getMessage(), e
             );
         }

@@ -1,10 +1,10 @@
-# Sistem Informasi Barang Hilang dan Temuan Kampus
+# LostNFound - Sistem Informasi Barang Hilang dan Temuan Kampus
 
 Project Tugas Besar mata kuliah Pemrograman Berorientasi Objek Lanjutan (PBOL) – Kelompok 5.
 
 ## Deskripsi
 
-Sistem Informasi Barang Hilang dan Temuan Kampus merupakan aplikasi desktop berbasis Java yang dibuat untuk membantu proses pelaporan dan pengelolaan barang hilang maupun barang temuan di lingkungan kampus.
+LostNFound (Sistem Informasi Barang Hilang dan Temuan Kampus) merupakan aplikasi desktop berbasis Java yang dibuat untuk membantu proses pelaporan dan pengelolaan barang hilang maupun barang temuan di lingkungan kampus.
 
 Aplikasi ini memiliki tiga peran pengguna, yaitu **Pelapor, Admin, dan Petugas**, yang memiliki tugas dan hak akses berbeda.
 
@@ -14,7 +14,7 @@ Aplikasi ini memiliki tiga peran pengguna, yaitu **Pelapor, Admin, dan Petugas**
 
 Pengguna masuk ke aplikasi menggunakan email dan password. Pengguna yang belum memiliki akun dapat melakukan pendaftaran sebagai Pelapor.
 
-Aplikasi juga menyediakan fitur lupa password menggunakan pertanyaan keamanan yang dipilih saat pendaftaran.
+Aplikasi juga menyediakan fitur lupa password dengan verifikasi email dan NIM/NIP/NIK yang terdaftar. Akun yang belum memiliki nomor identitas dapat meminta bantuan reset kepada Admin.
 
 ### 2. Pelaporan Barang
 
