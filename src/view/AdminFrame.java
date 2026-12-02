@@ -505,7 +505,7 @@ public class AdminFrame extends BaseFrame {
         }
 
         @Override public String judul() { return "Pengguna"; }
-        @Override public String subjudul() { return "Buat dan kelola akun Pelapor, Petugas, dan Admin."; }
+        @Override public String subjudul() { return "Buat dan kelola akun Pelapor."; }
 
         // user == null berarti menambah pengguna baru.
         private void form(User user) {
@@ -514,23 +514,25 @@ public class AdminFrame extends BaseFrame {
             JPasswordField password = Tema.isian(new JPasswordField(22));
             JTextField telp = Tema.isian(new JTextField(user == null ? "" : user.getNoTelepon(), 22));
             JTextField noId = Tema.isian(new JTextField(user == null ? "" : user.getNoIdentitas(), 22));
-            JComboBox<Peran> peran = new JComboBox<>(Peran.values());
-            peran.setSelectedItem(user == null ? Peran.PELAPOR : user.getPeran());
-            peran.setEnabled(user == null);
+            Peran peranDipilih = (user == null) ? Peran.PELAPOR : user.getPeran();
+            JLabel lblPeran = new JLabel(peranDipilih.name());
+            lblPeran.setFont(Tema.HURUF_TEBAL);
+            lblPeran.setForeground(Tema.TEAL_GELAP);
 
             UiUtil.FormPanel f = new UiUtil.FormPanel();
-            f.tambah("Peran", peran);
+            f.tambah("Peran", lblPeran);
             f.tambah("Nama", nama);
             f.tambah("Email", email);
             f.tambah(user == null ? "Password (min. 6 karakter)" : "Password baru (kosong = tetap)", password);
             f.tambah("No. telepon", telp);
             f.tambah("No. identitas (NIM/NIP)", noId);
-            if (JOptionPane.showConfirmDialog(this, f, user == null ? "Tambah pengguna" : "Ubah pengguna",
+            if (JOptionPane.showConfirmDialog(this, f, user == null ? "Tambah akun Pelapor" : "Ubah pengguna",
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+
             UiUtil.jalankan(this, () -> {
                 String pw = new String(password.getPassword());
                 if (user == null) {
-                    admin.kelolaUser((Peran) peran.getSelectedItem(), nama.getText(), email.getText(), pw,
+                    admin.kelolaUser(Peran.PELAPOR, nama.getText(), email.getText(), pw,
                             telp.getText(), noId.getText());
                 } else {
                     penggunaService.ubah(admin, user.getIdUser(), nama.getText(),
@@ -541,8 +543,19 @@ public class AdminFrame extends BaseFrame {
         }
 
         private void hapus() {
-            int id = UiUtil.pilihId(this, tabel);
-            if (id < 0 || !UiUtil.konfirmasi(this, "Hapus pengguna ini?")) return;
+            int r = tabel.getSelectedRow();
+            if (r < 0) {
+                UiUtil.info(this, "Pilih satu pengguna terlebih dahulu.");
+                return;
+            }
+            String peran = String.valueOf(tabel.getValueAt(r, 3));
+            if ("ADMIN".equalsIgnoreCase(peran) || "PETUGAS".equalsIgnoreCase(peran)) {
+                UiUtil.info(this, "Akun " + peran + " tidak dapat dihapus.");
+                return;
+            }
+
+            int id = Integer.parseInt(tabel.getValueAt(r, 0).toString());
+            if (!UiUtil.konfirmasi(this, "Hapus pengguna ini?")) return;
             UiUtil.jalankan(this, () -> {
                 penggunaService.hapus(admin, id);
                 refresh();

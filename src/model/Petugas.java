@@ -2,6 +2,7 @@ package model;
 
 import exception.SistemException;
 import service.PenyimpananService;
+import service.PenggunaService;
 
 import java.util.List;
 
@@ -13,6 +14,20 @@ public class Petugas extends User {
 
     public Petugas(String nama, String email, String passwordBiasa, String noTelepon, String noIdentitas) {
         super(nama, email, passwordBiasa, Peran.PETUGAS, noTelepon, noIdentitas);
+    }
+
+    public void kelolaProfil(String nama, String noTelepon, String passwordBaru) throws SistemException {
+        new PenggunaService().ubah(
+                this,
+                getIdUser(),
+                nama,
+                getEmail(),
+                passwordBaru,
+                noTelepon,
+                getNoIdentitas()
+        );
+        setNama(nama == null ? getNama() : nama.trim());
+        setNoTelepon(noTelepon == null ? getNoTelepon() : noTelepon.trim());
     }
 
     @Override

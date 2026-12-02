@@ -117,9 +117,9 @@ public class LoginForm extends JFrame {
 
                 g.setColor(Tema.AMBER);
                 g.fillRect(0, 0, 6, h);
-                g.fillRoundRect(48, 200, 180, 6, 6, 6);
-                g.fillRoundRect(234, 200, 35, 6, 6, 6);
-                g.fillRoundRect(275, 200, 10, 6, 6, 6);
+                g.fillRoundRect(48, 124, 145, 6, 6, 6);
+                g.fillRoundRect(196, 124, 30, 6, 6, 6);
+                g.fillRoundRect(230, 124, 10, 6, 6, 6);
 
                 g.dispose();
             }
@@ -131,29 +131,29 @@ public class LoginForm extends JFrame {
         );
 
         JLabel a = new JLabel(Tema.NAMA_PENDEK);
-        a.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        a.setFont(new Font("Segoe UI", Font.BOLD, 33));
         a.setForeground(Tema.AMBER_PUDAR);
 
         JLabel b = new JLabel(
                 "<html>Sistem Informasi Barang Hilang<br>dan Temuan Kampus</html>"
         );
-        b.setFont(new Font("Segoe UI", Font.BOLD, 23));
+        b.setFont(new Font("Segoe UI", Font.BOLD, 17));
         b.setForeground(Color.WHITE);
 
         JLabel c = new JLabel(
                 "<html>Laporkan, cari, dan klaim barang yang hilang"
-                        + "<br>atau ditemukan di lingkungan kampus"
+                        + "<br>atau ditemukan di lingkungan Fasilkom-TI USU"
                         + "<br>dengan proses yang tercatat dan dapat ditelusuri.</html>"
         );
 
-        c.setFont(Tema.HURUF.deriveFont(14f));
+        c.setFont(Tema.HURUF.deriveFont(13f));
         c.setForeground(new Color(0xD5ECEA));
 
         p.add(Box.createVerticalStrut(30));
         p.add(a);
-        p.add(Box.createVerticalStrut(8));
+        p.add(Box.createVerticalStrut(15));
         p.add(b);
-        p.add(Box.createVerticalStrut(46));
+        p.add(Box.createVerticalStrut(40));
         p.add(c);
 
         return p;

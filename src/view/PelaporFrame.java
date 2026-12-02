@@ -479,11 +479,12 @@ public class PelaporFrame extends BaseFrame {
 
     // ---------------------------------------------------------------- Profil
     private class ProfilHalaman extends Halaman {
-        private final JTextField txtNama = Tema.isian(new JTextField(24));
-        private final JTextField txtEmail = Tema.isian(new JTextField(24));
-        private final JTextField txtIdentitas = Tema.isian(new JTextField(24));
-        private final JTextField txtTelepon = Tema.isian(new JTextField(24));
-        private final JPasswordField txtPassword = Tema.isian(new JPasswordField(24));
+        private final JLabel lblRingkasan = new JLabel();
+        private final JTextField txtNama = Tema.isian(new JTextField(26));
+        private final JTextField txtEmail = Tema.isian(new JTextField(26));
+        private final JTextField txtIdentitas = Tema.isian(new JTextField(26));
+        private final JTextField txtTelepon = Tema.isian(new JTextField(26));
+        private final JPasswordField txtPassword = Tema.isian(new JPasswordField(26));
 
         ProfilHalaman() {
             txtEmail.setEditable(false);
@@ -491,15 +492,36 @@ public class PelaporFrame extends BaseFrame {
             txtEmail.setBackground(BG_PILL);
             txtIdentitas.setBackground(BG_PILL);
 
+            JPanel kartuAtas = new JPanel(new BorderLayout(12, 0));
+            kartuAtas.setBackground(BG_SOFT);
+            kartuAtas.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 4, 0, 0, Tema.TEAL),
+                    borderKartu(Tema.GARIS, 12, 16)
+            ));
+
+            lblRingkasan.setFont(Tema.HURUF);
+            lblRingkasan.setForeground(Tema.TEAL_GELAP);
+            kartuAtas.add(lblRingkasan, BorderLayout.CENTER);
+
+            JPanel aksi = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+            aksi.setOpaque(false);
+            aksi.add(Tema.aksen("Simpan profil", e -> simpan()));
+            aksi.add(Tema.sekunder("Batalkan perubahan", e -> refresh()));
+
             UiUtil.FormPanel form = new UiUtil.FormPanel();
-            form.tambah("Nama", txtNama);
+            form.tambah("Nama lengkap", txtNama);
             form.tambah("Email", txtEmail);
             form.tambah("No. identitas", txtIdentitas);
             form.tambah("No. telepon", txtTelepon);
             form.tambah("Password baru", txtPassword);
-            form.tambahBaris(Tema.aksen("Simpan profil", e -> simpan()));
+            form.tambahBaris(aksi);
             form.isiSisa();
-            add(new Kartu("Data diri (kosongkan password jika tidak diganti)").isi(form, BorderLayout.CENTER), BorderLayout.CENTER);
+
+            JPanel pembungkus = new JPanel(new BorderLayout(0, 14));
+            pembungkus.setOpaque(false);
+            pembungkus.add(kartuAtas, BorderLayout.NORTH);
+            pembungkus.add(new Kartu("Pengaturan data diri").isi(form, BorderLayout.CENTER), BorderLayout.CENTER);
+            add(pembungkus, BorderLayout.CENTER);
         }
 
         @Override public String judul() { return "Profil"; }
@@ -509,6 +531,7 @@ public class PelaporFrame extends BaseFrame {
             UiUtil.jalankan(this, () -> {
                 pelapor.kelolaProfil(txtNama.getText(), txtTelepon.getText(), new String(txtPassword.getPassword()));
                 txtPassword.setText("");
+                refresh();
                 UiUtil.info(this, "Profil berhasil disimpan.");
             });
         }
@@ -519,6 +542,9 @@ public class PelaporFrame extends BaseFrame {
             txtEmail.setText(pelapor.getEmail());
             txtIdentitas.setText(pelapor.getNoIdentitas());
             txtTelepon.setText(pelapor.getNoTelepon());
+            txtPassword.setText("");
+            lblRingkasan.setText("<html><b>Akun Pelapor</b> &middot; " + pelapor.getNama()
+                    + " <span style='color:#5A6B6A;'>(" + pelapor.getEmail() + ")</span></html>");
         }
     }
 }

@@ -9,12 +9,16 @@ import service.AuthService;
 import service.KlaimService;
 import service.PenyimpananService;
 
+import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.JLabel;
+import javax.swing.JPasswordField;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.Color;
 import java.util.ArrayList;
 
 // Jendela Petugas: terima barang, lihat barang tersimpan, serahkan barang kepada pemilik.
@@ -30,7 +34,82 @@ public class PetugasFrame extends BaseFrame {
         tambahMenu("Terima Barang", new TerimaHalaman());
         tambahMenu("Barang Tersimpan", new SimpanHalaman());
         tambahMenu("Serah Terima", new SerahHalaman());
+        tambahMenu("Profil", new ProfilHalaman());
         mulai();
+    }
+
+    // ---------------------------------------------------------------- Profil
+    private class ProfilHalaman extends Halaman {
+        private final JLabel lblRingkasan = new JLabel();
+        private final JTextField txtNama = Tema.isian(new JTextField(26));
+        private final JTextField txtEmail = Tema.isian(new JTextField(26));
+        private final JTextField txtIdentitas = Tema.isian(new JTextField(26));
+        private final JTextField txtTelepon = Tema.isian(new JTextField(26));
+        private final JPasswordField txtPassword = Tema.isian(new JPasswordField(26));
+
+        ProfilHalaman() {
+            Color bgTerkunci = new Color(0xEDF4F3);
+            txtEmail.setEditable(false);
+            txtIdentitas.setEditable(false);
+            txtEmail.setBackground(bgTerkunci);
+            txtIdentitas.setBackground(bgTerkunci);
+
+            JPanel kartuAtas = new JPanel(new BorderLayout(12, 0));
+            kartuAtas.setBackground(new Color(0xF8FBFB));
+            kartuAtas.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 4, 0, 0, Tema.TEAL),
+                    BorderFactory.createCompoundBorder(
+                            BorderFactory.createLineBorder(Tema.GARIS, 1, true),
+                            BorderFactory.createEmptyBorder(12, 16, 12, 16)
+                    )
+            ));
+            lblRingkasan.setFont(Tema.HURUF);
+            lblRingkasan.setForeground(Tema.TEAL_GELAP);
+            kartuAtas.add(lblRingkasan, BorderLayout.CENTER);
+
+            JPanel aksi = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+            aksi.setOpaque(false);
+            aksi.add(Tema.aksen("Simpan profil", e -> simpan()));
+            aksi.add(Tema.sekunder("Batalkan perubahan", e -> refresh()));
+
+            UiUtil.FormPanel form = new UiUtil.FormPanel();
+            form.tambah("Nama lengkap", txtNama);
+            form.tambah("Email", txtEmail);
+            form.tambah("No. identitas", txtIdentitas);
+            form.tambah("No. telepon", txtTelepon);
+            form.tambah("Password baru", txtPassword);
+            form.tambahBaris(aksi);
+            form.isiSisa();
+
+            JPanel pembungkus = new JPanel(new BorderLayout(0, 14));
+            pembungkus.setOpaque(false);
+            pembungkus.add(kartuAtas, BorderLayout.NORTH);
+            pembungkus.add(new Kartu("Pengaturan data diri").isi(form, BorderLayout.CENTER), BorderLayout.CENTER);
+            add(pembungkus, BorderLayout.CENTER);
+        }
+
+        @Override public String judul() { return "Profil"; }
+        @Override public String subjudul() { return "Perbarui nama, nomor telepon, atau password Anda."; }
+
+        private void simpan() {
+            UiUtil.jalankan(this, () -> {
+                petugas.kelolaProfil(txtNama.getText(), txtTelepon.getText(), new String(txtPassword.getPassword()));
+                txtPassword.setText("");
+                refresh();
+                UiUtil.info(this, "Profil berhasil disimpan.");
+            });
+        }
+
+        @Override
+        public void refresh() {
+            txtNama.setText(petugas.getNama());
+            txtEmail.setText(petugas.getEmail());
+            txtIdentitas.setText(petugas.getNoIdentitas());
+            txtTelepon.setText(petugas.getNoTelepon());
+            txtPassword.setText("");
+            lblRingkasan.setText("<html><b>Akun Petugas</b> &middot; " + petugas.getNama()
+                    + " <span style='color:#5A6B6A;'>(" + petugas.getEmail() + ")</span></html>");
+        }
     }
 
     // ---------------------------------------------------------------- Terima Barang

@@ -77,7 +77,7 @@ public abstract class BaseFrame extends JFrame {
             }
         };
         h.setPreferredSize(new Dimension(0, 66));
-        h.setBorder(BorderFactory.createEmptyBorder(0, 18, 3, 18));
+        h.setBorder(BorderFactory.createEmptyBorder(5, 18, 3, 18));
 
         JPanel kiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         kiri.setOpaque(false);
@@ -171,7 +171,7 @@ public abstract class BaseFrame extends JFrame {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(Tema.AMBER);
-            g.fillOval(2, 8, 38, 38 - 4);
+            g.fillOval(1, 8, 38, 38 - 4);
             g.setColor(Tema.TEAL_GELAP);
             g.setFont(new Font("Segoe UI", Font.BOLD, 15));
             g.drawString("LF", 11, 31);
