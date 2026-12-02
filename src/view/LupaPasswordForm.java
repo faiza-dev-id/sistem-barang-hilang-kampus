@@ -11,25 +11,23 @@ public class LupaPasswordForm extends JDialog {
     private final AuthService auth;
 
     private final JTextField txtEmail = Tema.isian(new JTextField(25));
-    private final JTextField txtJawaban = Tema.isian(new JTextField(25));
+    private final JTextField txtNoIdentitas = Tema.isian(new JTextField(25));
     private final JPasswordField txtPasswordBaru =
             Tema.isian(new JPasswordField(25));
     private final JPasswordField txtUlangi =
             Tema.isian(new JPasswordField(25));
 
-    private final JLabel lblPertanyaan = new JLabel(" ");
     private final JLabel pesan = new JLabel(" ");
 
-    private final JPanel panelJawaban = new JPanel();
     private final JPanel panelPassword = new JPanel();
 
-    private String emailDiperiksa;
+    private String emailTerverifikasi;
+    private String identitasTerverifikasi;
 
-    private JButton btnCari;
-    private JButton btnPeriksa;
+    private JButton btnVerifikasi;
 
     public LupaPasswordForm(JFrame induk, AuthService auth) {
-        super(induk, "Lupa Password", true);
+        super(induk, "Lupa Password - " + Tema.NAMA_PENDEK, true);
         this.auth = auth;
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -46,7 +44,7 @@ public class LupaPasswordForm extends JDialog {
         judul.setAlignmentX(LEFT_ALIGNMENT);
 
         JLabel subjudul = Tema.subjudul(
-                "Pulihkan akun dengan pertanyaan keamanan."
+                "Verifikasi email dan NIM/NIP/NIK untuk membuat password baru."
         );
         subjudul.setAlignmentX(LEFT_ALIGNMENT);
 
@@ -56,45 +54,21 @@ public class LupaPasswordForm extends JDialog {
         utama.add(Box.createVerticalStrut(22));
 
         tambahIsian(utama, "Email akun", txtEmail);
+        tambahIsian(utama, "NIM / NIP / NIK", txtNoIdentitas);
 
-        btnCari = Tema.utama(
-                "Cari Pertanyaan Keamanan",
-                e -> cariPertanyaan()
+        btnVerifikasi = Tema.utama(
+                "Verifikasi Identitas",
+                e -> verifikasi()
         );
-        aturTombol(btnCari);
-        utama.add(btnCari);
+        aturTombol(btnVerifikasi);
+        utama.add(btnVerifikasi);
 
-        utama.add(Box.createVerticalStrut(15));
-
-        panelJawaban.setOpaque(false);
-        panelJawaban.setLayout(
-                new BoxLayout(panelJawaban, BoxLayout.Y_AXIS)
+        JLabel info = Tema.subjudul(
+                "Akun tanpa nomor identitas dapat meminta bantuan reset kepada Admin."
         );
-        panelJawaban.setAlignmentX(LEFT_ALIGNMENT);
-
-        JLabel labelPertanyaan = Tema.label("Pertanyaan keamanan");
-        labelPertanyaan.setFont(new Font("Segoe UI", Font.BOLD, 15));
-
-        lblPertanyaan.setFont(Tema.HURUF);
-        lblPertanyaan.setForeground(Tema.TEAL_GELAP);
-        lblPertanyaan.setAlignmentX(LEFT_ALIGNMENT);
-
-        panelJawaban.add(labelPertanyaan);
-        panelJawaban.add(Box.createVerticalStrut(6));
-        panelJawaban.add(lblPertanyaan);
-        panelJawaban.add(Box.createVerticalStrut(14));
-
-        tambahIsian(panelJawaban, "Jawaban keamanan", txtJawaban);
-
-        btnPeriksa = Tema.sekunder(
-                "Periksa Jawaban",
-                e -> periksaJawaban()
-        );
-        aturTombol(btnPeriksa);
-        panelJawaban.add(btnPeriksa);
-
-        panelJawaban.setVisible(false);
-        utama.add(panelJawaban);
+        info.setAlignmentX(LEFT_ALIGNMENT);
+        utama.add(Box.createVerticalStrut(8));
+        utama.add(info);
 
         panelPassword.setOpaque(false);
         panelPassword.setLayout(
@@ -146,7 +120,7 @@ public class LupaPasswordForm extends JDialog {
         scroll.getVerticalScrollBar().setUnitIncrement(16);
 
         add(scroll);
-        setSize(510, 650);
+        setSize(510, 620);
         setLocationRelativeTo(induk);
     }
 
@@ -185,80 +159,28 @@ public class LupaPasswordForm extends JDialog {
         repaint();
     }
 
-    private void cariPertanyaan() {
+    private void verifikasi() {
         String email = txtEmail.getText().trim();
+        String identitas = txtNoIdentitas.getText().trim();
 
-        panelJawaban.setVisible(false);
         panelPassword.setVisible(false);
-        emailDiperiksa = null;
-        txtJawaban.setText("");
+        emailTerverifikasi = null;
+        identitasTerverifikasi = null;
         txtPasswordBaru.setText("");
         txtUlangi.setText("");
 
-        if (email.isEmpty()) {
-            tampilkanPesan("Masukkan email terlebih dahulu.");
+        if (email.isEmpty() || identitas.isEmpty()) {
+            tampilkanPesan("Isi email dan nomor identitas terlebih dahulu.");
             segarkanTampilan();
             return;
         }
 
-        String[] pertanyaan = new String[1];
-        String[] galat = new String[1];
-
-        boolean berhasil = UiUtil.jalankan(this, () -> {
-            try {
-                pertanyaan[0] = auth.ambilPertanyaanKeamanan(email);
-            } catch (ValidasiException e) {
-                galat[0] = e.getMessage();
-            }
-        });
-
-        if (!berhasil) {
-            return;
-        }
-
-        if (galat[0] != null) {
-            tampilkanPesan(galat[0]);
-            segarkanTampilan();
-            return;
-        }
-
-        if (pertanyaan[0] == null ||
-                pertanyaan[0].trim().isEmpty()) {
-            tampilkanPesan("Pertanyaan keamanan tidak tersedia. Coba lagi.");
-            segarkanTampilan();
-            return;
-        }
-
-        emailDiperiksa = email;
-        lblPertanyaan.setText(
-                "<html>" + pertanyaan[0] + "</html>"
-        );
-
-        btnCari.setEnabled(false);
-        txtEmail.setEditable(false);
-
-        pesan.setText(" ");
-        panelJawaban.setVisible(true);
-        segarkanTampilan();
-    }
-
-    private void periksaJawaban() {
-        String jawaban = txtJawaban.getText().trim();
-
-        if (emailDiperiksa == null || jawaban.isEmpty()) {
-            tampilkanPesan("Isi jawaban keamanan terlebih dahulu.");
-            return;
-        }
-
-        // Pembatasan percobaan dilakukan di AuthService; di sini hanya menampilkan pesannya.
         boolean[] cocok = new boolean[1];
         String[] galat = new String[1];
 
         boolean berhasil = UiUtil.jalankan(this, () -> {
             try {
-                cocok[0] = auth.periksaJawabanKeamanan(
-                        emailDiperiksa, jawaban
-                );
+                cocok[0] = auth.verifikasiIdentitas(email, identitas);
             } catch (ValidasiException e) {
                 galat[0] = e.getMessage();
             }
@@ -270,31 +192,35 @@ public class LupaPasswordForm extends JDialog {
 
         if (galat[0] != null) {
             tampilkanPesan(galat[0]);
+            segarkanTampilan();
             return;
         }
 
         if (!cocok[0]) {
-            tampilkanPesan("Jawaban keamanan tidak sesuai.");
+            tampilkanPesan("Email atau nomor identitas tidak sesuai.");
+            segarkanTampilan();
             return;
         }
 
-        btnPeriksa.setEnabled(false);
-        txtJawaban.setEditable(false);
+        emailTerverifikasi = email;
+        identitasTerverifikasi = identitas;
+        btnVerifikasi.setEnabled(false);
+        txtEmail.setEditable(false);
+        txtNoIdentitas.setEditable(false);
 
-        pesan.setForeground(Tema.TEAL_GELAP);
-        pesan.setText("Jawaban benar. Silakan buat password baru.");
+        pesan.setForeground(Tema.BERHASIL);
+        pesan.setText("Identitas sesuai. Silakan buat password baru.");
 
         panelPassword.setVisible(true);
         segarkanTampilan();
     }
 
     private void simpanPassword() {
-        if (emailDiperiksa == null) {
-            tampilkanPesan("Cari pertanyaan keamanan terlebih dahulu.");
+        if (emailTerverifikasi == null) {
+            tampilkanPesan("Verifikasi identitas terlebih dahulu.");
             return;
         }
 
-        String jawaban = txtJawaban.getText().trim();
         String passwordBaru =
                 new String(txtPasswordBaru.getPassword());
         String ulangi = new String(txtUlangi.getPassword());
@@ -304,8 +230,8 @@ public class LupaPasswordForm extends JDialog {
         boolean berhasil = UiUtil.jalankan(this, () -> {
             try {
                 auth.resetPassword(
-                        emailDiperiksa,
-                        jawaban,
+                        emailTerverifikasi,
+                        identitasTerverifikasi,
                         passwordBaru,
                         ulangi
                 );

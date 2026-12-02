@@ -27,6 +27,10 @@ import java.awt.event.MouseEvent;
 // (teal tua dan amber hangat), bukan warna resmi universitas.
 public final class Tema {
 
+    public static final String NAMA_PENDEK = "LostNFound";
+    public static final String NAMA_APLIKASI =
+            "LostNFound - Sistem Informasi Barang Hilang dan Temuan Kampus";
+
     public static final Color TEAL_GELAP = new Color(0x0A4A4D);
     public static final Color TEAL = new Color(0x0F6F75);
     public static final Color TEAL_TERANG = new Color(0x1C9A9F);

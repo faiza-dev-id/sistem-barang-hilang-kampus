@@ -39,7 +39,7 @@ public abstract class BaseFrame extends JFrame {
     private final List<Halaman> daftarHalaman = new ArrayList<>();
 
     protected BaseFrame(String peran, User user, AuthService auth) {
-        super("Sistem Barang Hilang dan Temuan Kampus - " + peran);
+        super(Tema.NAMA_APLIKASI + " - " + peran);
         this.user = user;
         this.auth = auth;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -85,7 +85,7 @@ public abstract class BaseFrame extends JFrame {
         JPanel teks = new JPanel();
         teks.setOpaque(false);
         teks.setLayout(new BoxLayout(teks, BoxLayout.Y_AXIS));
-        JLabel judul = new JLabel("Barang Hilang dan Temuan Kampus");
+        JLabel judul = new JLabel(Tema.NAMA_PENDEK);
         judul.setFont(new Font("Segoe UI", Font.BOLD, 18));
         judul.setForeground(Color.WHITE);
         JLabel sub = new JLabel("Panel " + peran);
@@ -174,7 +174,7 @@ public abstract class BaseFrame extends JFrame {
             g.fillOval(2, 8, 38, 38 - 4);
             g.setColor(Tema.TEAL_GELAP);
             g.setFont(new Font("Segoe UI", Font.BOLD, 15));
-            g.drawString("BH", 11, 31);
+            g.drawString("LF", 11, 31);
             g.dispose();
         }
     }

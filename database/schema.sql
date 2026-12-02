@@ -1,5 +1,5 @@
 
--- Skema database Sistem Informasi Barang Hilang dan Temuan Kampus
+-- Skema database LostNFound - Sistem Informasi Barang Hilang dan Temuan Kampus
 -- MySQL / MariaDB
 -- Program juga menyiapkan tabel otomatis saat pertama dijalankan.
 -- File ini digunakan untuk impor manual melalui phpMyAdmin atau MySQL Workbench.
@@ -30,11 +30,9 @@ CREATE TABLE IF NOT EXISTS pengguna (
     password_hash VARCHAR(200) NOT NULL,
     peran VARCHAR(20) NOT NULL,
     no_telepon VARCHAR(30),
-    no_identitas VARCHAR(50),
+    no_identitas VARCHAR(50) NULL UNIQUE,
 
-    -- Digunakan untuk fitur lupa password
-    pertanyaan_keamanan VARCHAR(255) NULL,
-    jawaban_keamanan_hash VARCHAR(255) NULL
+    -- no_identitas dipakai untuk verifikasi pada fitur lupa password
 
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

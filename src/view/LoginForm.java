@@ -41,7 +41,7 @@ public class LoginForm extends JFrame {
     private final JLabel pesan = new JLabel(" ");
 
     public LoginForm() {
-        super("Login - Lost n Found");
+        super("Login - " + Tema.NAMA_APLIKASI);
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setResizable(false);
@@ -117,9 +117,9 @@ public class LoginForm extends JFrame {
 
                 g.setColor(Tema.AMBER);
                 g.fillRect(0, 0, 6, h);
-                g.fillRoundRect(48, 180, 60, 6, 6, 6);
-                g.fillRoundRect(110, 180, 20, 6, 6, 6);
-                g.fillRoundRect(133, 180, 9, 6, 6, 6);
+                g.fillRoundRect(48, 200, 180, 6, 6, 6);
+                g.fillRoundRect(234, 200, 35, 6, 6, 6);
+                g.fillRoundRect(275, 200, 10, 6, 6, 6);
 
                 g.dispose();
             }
@@ -130,13 +130,14 @@ public class LoginForm extends JFrame {
                 BorderFactory.createEmptyBorder(48, 48, 48, 40)
         );
 
-        JLabel a = new JLabel("");
-
+        JLabel a = new JLabel(Tema.NAMA_PENDEK);
+        a.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        a.setForeground(Tema.AMBER_PUDAR);
 
         JLabel b = new JLabel(
-                "<html>Lost n<br>Found</html>"
+                "<html>Sistem Informasi Barang Hilang<br>dan Temuan Kampus</html>"
         );
-        b.setFont(new Font("Segoe UI", Font.BOLD, 30));
+        b.setFont(new Font("Segoe UI", Font.BOLD, 23));
         b.setForeground(Color.WHITE);
 
         JLabel c = new JLabel(
