@@ -5,11 +5,7 @@ import service.PenyimpananService;
 import service.PenggunaService;
 
 import java.util.List;
-import exception.SistemException;
-import service.PenyimpananService;
-import service.PenggunaService;
 
-import java.util.List;
 public class Petugas extends User {
 
     public Petugas(int idUser, String nama, String email, String passwordHash, String noTelepon, String noIdentitas) {

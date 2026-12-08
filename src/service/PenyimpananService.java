@@ -200,14 +200,21 @@ public class PenyimpananService {
             KonfirmasiPenyerahanDao konfirmasiDao =
                     new KonfirmasiPenyerahanDao(c);
 
-            if (konfirmasiDao.cariStatus(idKlaim) != null) {
+            String statusLama = konfirmasiDao.cariStatus(idKlaim);
+
+            if (statusLama != null && !"BELUM_DITERIMA".equals(statusLama)) {
                 throw new AturanBisnisException(
                         "Pengajuan penyerahan untuk klaim ini sudah ada"
                 );
             }
 
             // Menyimpan pengajuan dengan status MENUNGGU.
-            konfirmasiDao.buat(idKlaim, idPetugas);
+            // Klaim yang sudah ditinjau ulang Admin boleh diajukan lagi.
+            if (statusLama == null) {
+                konfirmasiDao.buat(idKlaim, idPetugas);
+            } else {
+                konfirmasiDao.ajukanUlang(idKlaim, idPetugas);
+            }
 
             // Mencatat aktivitas Petugas.
             new RiwayatDao(c).catat(

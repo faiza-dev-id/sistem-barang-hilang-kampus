@@ -76,6 +76,18 @@ public final class SkemaDatabase {
                     "  FOREIGN KEY (id_pelapor) REFERENCES pengguna (id_user)\n" +
                     ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
+            "CREATE TABLE IF NOT EXISTS konfirmasi_penyerahan (\n" +
+                    "  id_konfirmasi INT AUTO_INCREMENT PRIMARY KEY,\n" +
+                    "  id_klaim      INT NOT NULL UNIQUE,\n" +
+                    "  id_petugas    INT NOT NULL,\n" +
+                    "  status        VARCHAR(20) NOT NULL DEFAULT 'MENUNGGU',\n" +
+                    "  catatan       VARCHAR(500) NULL,\n" +
+                    "  waktu_ajuan   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n" +
+                    "  waktu_respon  DATETIME NULL,\n" +
+                    "  FOREIGN KEY (id_klaim) REFERENCES klaim (id_klaim),\n" +
+                    "  FOREIGN KEY (id_petugas) REFERENCES pengguna (id_user)\n" +
+                    ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
             "CREATE TABLE IF NOT EXISTS pencocokan (\n" +
                     "  id_pencocokan     INT AUTO_INCREMENT PRIMARY KEY,\n" +
                     "  id_laporan_hilang INT NOT NULL,\n" +

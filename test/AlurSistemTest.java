@@ -112,17 +112,22 @@ public class AlurSistemTest {
         cek("barang Diklaim hilang dari pencarian", pemilik.cariBarang("dompet", null).isEmpty());
         cek("klaim yang sudah diproses tidak bisa diproses lagi", melempar(AturanBisnisException.class, () -> admin.verifikasiKlaim(k2.getIdKlaim(), true)));
 
-        System.out.println("Penyerahan: identitas tidak sesuai, klaim tetap valid");
-        cek("penyerahan dibatalkan", !petugas.catatPenyerahan(k1.getIdKlaim(), false));
+        System.out.println("Penyerahan: Pelapor belum menerima barang, klaim tetap valid");
+        petugas.ajukanPenyerahan(k1.getIdKlaim());
+        cek("Pelapor melihat pengajuan menunggu konfirmasi", pemilik.lihatKonfirmasiPenyerahan().size() == 1);
+        cek("pengajuan ganda ditolak", melempar(AturanBisnisException.class, () -> petugas.ajukanPenyerahan(k1.getIdKlaim())));
+        pemilik.laporkanBarangBelumDiterima(k1.getIdKlaim());
         cek("klaim menunggu tinjau ulang", klaimSvc.getKlaimPerluTinjau().size() == 1 && klaimSvc.getKlaimSiapSerah().isEmpty());
-        cek("tidak bisa diserahkan saat ditinjau", melempar(AturanBisnisException.class, () -> petugas.catatPenyerahan(k1.getIdKlaim(), true)));
+        cek("tidak bisa diajukan saat ditinjau", melempar(AturanBisnisException.class, () -> petugas.ajukanPenyerahan(k1.getIdKlaim())));
         admin.tinjauUlangKlaim(k1.getIdKlaim(), true);
         cek("klaim tetap Disetujui, barang tetap Diklaim", klaimSvc.cariById(k1.getIdKlaim()).getStatusKlaim() == StatusKlaim.DISETUJUI
                 && ((LaporanTemuan) lap.cariById(temuan.getIdLaporan())).getStatusBarang() == StatusBarang.DIKLAIM);
-        cek("tinjau ulang tanpa laporan Petugas ditolak", melempar(AturanBisnisException.class, () -> admin.tinjauUlangKlaim(k1.getIdKlaim(), true)));
+        cek("tinjau ulang tanpa laporan Pelapor ditolak", melempar(AturanBisnisException.class, () -> admin.tinjauUlangKlaim(k1.getIdKlaim(), true)));
 
-        System.out.println("Penyerahan: identitas tidak sesuai, klaim dibatalkan");
-        petugas.catatPenyerahan(k1.getIdKlaim(), false);
+        System.out.println("Penyerahan: belum diterima, klaim dibatalkan");
+        petugas.ajukanPenyerahan(k1.getIdKlaim());
+        cek("pengajuan ulang setelah tinjau ulang berhasil", pemilik.lihatKonfirmasiPenyerahan().size() == 1);
+        pemilik.laporkanBarangBelumDiterima(k1.getIdKlaim());
         admin.tinjauUlangKlaim(k1.getIdKlaim(), false);
         cek("klaim Dibatalkan", klaimSvc.cariById(k1.getIdKlaim()).getStatusKlaim() == StatusKlaim.DIBATALKAN);
         cek("barang kembali Tersimpan dan bisa dicari", ((LaporanTemuan) lap.cariById(temuan.getIdLaporan())).getStatusBarang() == StatusBarang.TERSIMPAN
@@ -131,7 +136,9 @@ public class AlurSistemTest {
         System.out.println("Penyerahan berhasil");
         Klaim k3 = pemilik.ajukanKlaim(temuan.getIdLaporan(), "Bukti baru lengkap");
         admin.verifikasiKlaim(k3.getIdKlaim(), true);
-        cek("penyerahan berhasil", petugas.catatPenyerahan(k3.getIdKlaim(), true));
+        cek("hanya Pelapor pemilik klaim yang bisa mengonfirmasi", melempar(AturanBisnisException.class, () -> pesaing.konfirmasiBarangDiterima(k3.getIdKlaim())));
+        petugas.ajukanPenyerahan(k3.getIdKlaim());
+        pemilik.konfirmasiBarangDiterima(k3.getIdKlaim());
         cek("barang Dikembalikan", ((LaporanTemuan) lap.cariById(temuan.getIdLaporan())).getStatusBarang() == StatusBarang.DIKEMBALIKAN);
         cek("klaim yang barangnya sudah diserahkan tidak muncul di daftar siap serah", klaimSvc.getKlaimSiapSerah().isEmpty());
         cek("laporan hilang pemilik selesai", lap.cariById(hilang.getIdLaporan()).isSelesai());
@@ -179,8 +186,8 @@ public class AlurSistemTest {
         cek("identitas benar diterima (spasi diabaikan)", auth.verifikasiIdentitas("lupa1@usu.ac.id", "  251402333 "));
         cek("identitas salah ditolak", !auth.verifikasiIdentitas("lupa1@usu.ac.id", "251402999"));
         boolean empatSalahDitolak = true;
-        for (int i = 0; i < 4; i++) empatSalahDitolak &= !auth.verifikasiIdentitas("lupa1@usu.ac.id", "salah");
-        cek("4 verifikasi salah ditolak tanpa mengunci", empatSalahDitolak);
+        for (int i = 0; i < 3; i++) empatSalahDitolak &= !auth.verifikasiIdentitas("lupa1@usu.ac.id", "salah");
+        cek("4 verifikasi salah (1 di atas + 3 di sini) ditolak tanpa mengunci", empatSalahDitolak);
         cek("verifikasi salah ke-5 mengunci email", melempar(ValidasiException.class, () -> auth.verifikasiIdentitas("lupa1@usu.ac.id", "salah")));
         cek("identitas benar tetap ditolak selama dikunci", melempar(ValidasiException.class, () -> auth.verifikasiIdentitas("lupa1@usu.ac.id", "251402333")));
         cek("reset password ditolak selama dikunci", melempar(ValidasiException.class, () -> auth.resetPassword("lupa1@usu.ac.id", "251402333", "baru12345", "baru12345")));

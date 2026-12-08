@@ -3,6 +3,7 @@ package service;
 
 import dao.KlaimDao;
 import dao.LaporanDao;
+import dao.PencocokanDao;
 import dao.PenggunaDao;
 import dao.PenyimpananDao;
 import dao.RiwayatDao;
@@ -15,7 +16,9 @@ import exception.SistemException;
 
 import model.Klaim;
 import model.LaporanBarang;
+import model.LaporanHilang;
 import model.LaporanTemuan;
+import model.Pencocokan;
 import model.PenyimpananBarang;
 import model.Peran;
 import model.StatusBarang;
@@ -346,6 +349,25 @@ public class KlaimService {
                 riwayat.catat(
                         idTemuan,
                         "Pelapor mengonfirmasi barang telah diterima. Status barang menjadi DIKEMBALIKAN.");
+
+                // Laporan barang hilang milik pemilik yang cocok dengan barang ini dinyatakan selesai.
+                LaporanDao laporanDao = new LaporanDao(c);
+
+                for (Pencocokan p : new PencocokanDao(c).byTemuan(idTemuan)) {
+                    LaporanBarang hilang =
+                            laporanDao.cariById(p.getIdLaporanHilang());
+
+                    if (hilang instanceof LaporanHilang
+                            && hilang.getIdUser() == klaim.getIdPelapor()) {
+
+                        hilang.setSelesai(true);
+                        laporanDao.perbarui(hilang);
+
+                        riwayat.catat(
+                                hilang.getIdLaporan(),
+                                "Laporan barang hilang dinyatakan selesai (barang dikembalikan)");
+                    }
+                }
             } else {
                 konfirmasiDao.ubahStatus(
                         idKlaim,

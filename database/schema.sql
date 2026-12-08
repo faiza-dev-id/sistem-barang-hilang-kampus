@@ -111,6 +111,18 @@ CREATE TABLE IF NOT EXISTS klaim (
 -- TABEL PENCOCOKAN
 -- =====================================================
 
+CREATE TABLE IF NOT EXISTS konfirmasi_penyerahan (
+    id_konfirmasi INT AUTO_INCREMENT PRIMARY KEY,
+    id_klaim      INT NOT NULL UNIQUE,
+    id_petugas    INT NOT NULL,
+    status        VARCHAR(20) NOT NULL DEFAULT 'MENUNGGU',
+    catatan       VARCHAR(500) NULL,
+    waktu_ajuan   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    waktu_respon  DATETIME NULL,
+    FOREIGN KEY (id_klaim) REFERENCES klaim (id_klaim),
+    FOREIGN KEY (id_petugas) REFERENCES pengguna (id_user)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS pencocokan (
                                           id_pencocokan INT AUTO_INCREMENT PRIMARY KEY,
                                           id_laporan_hilang INT NOT NULL,

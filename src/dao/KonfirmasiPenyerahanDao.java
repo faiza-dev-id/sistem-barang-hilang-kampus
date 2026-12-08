@@ -18,6 +18,17 @@ public class KonfirmasiPenyerahanDao extends DaoDasar {
         );
     }
 
+    // Mengajukan ulang penyerahan setelah Admin menyatakan klaim tetap valid.
+    public void ajukanUlang(int idKlaim, int idPetugas) throws DatabaseException {
+        ubah(
+                "UPDATE konfirmasi_penyerahan " +
+                        "SET id_petugas = ?, status = 'MENUNGGU', catatan = NULL, " +
+                        "waktu_ajuan = CURRENT_TIMESTAMP, waktu_respon = NULL " +
+                        "WHERE id_klaim = ?",
+                idPetugas, idKlaim
+        );
+    }
+
     public String cariStatus(int idKlaim) throws DatabaseException {
         return satu(
                 rs -> rs.getString("status"),
