@@ -5,7 +5,11 @@ import service.PenyimpananService;
 import service.PenggunaService;
 
 import java.util.List;
+import exception.SistemException;
+import service.PenyimpananService;
+import service.PenggunaService;
 
+import java.util.List;
 public class Petugas extends User {
 
     public Petugas(int idUser, String nama, String email, String passwordHash, String noTelepon, String noIdentitas) {
@@ -44,7 +48,9 @@ public class Petugas extends User {
     }
 
     // Identitas pengambil harus diperiksa dulu; hasilnya dikirim sebagai identitasSesuai.
-    public boolean catatPenyerahan(int idKlaim, boolean identitasSesuai) throws SistemException {
-        return new PenyimpananService().catatPenyerahan(getIdUser(), idKlaim, identitasSesuai);
+    public void ajukanPenyerahan(int idKlaim) throws SistemException {
+        new PenyimpananService().ajukanPenyerahan(
+                getIdUser(), idKlaim
+        );
     }
 }
