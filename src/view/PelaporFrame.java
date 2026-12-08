@@ -383,15 +383,21 @@ public class PelaporFrame extends BaseFrame {
         }
     }
 
+
     // ---------------------------------------------------------------- Status Saya
     private class StatusHalaman extends Halaman {
         private final JLabel statLaporan = new JLabel("0");
         private final JLabel statCocok = new JLabel("0");
         private final JLabel statKlaim = new JLabel("0");
 
-        private final JTable tLaporan = UiUtil.tabel("ID", "Jenis", "Nama Barang", "Status Laporan", "Keterangan");
-        private final JTable tCocok = UiUtil.tabel("Laporan Hilang Saya", "ID Temuan", "Barang Temuan", "Disimpan di");
-        private final JTable tKlaim = UiUtil.tabel("ID Klaim", "Barang", "Tanggal", "Status Klaim", "Keterangan");
+        private final JTable tLaporan = UiUtil.tabel(
+                "ID", "Jenis", "Nama Barang", "Status Laporan", "Keterangan");
+        private final JTable tCocok = UiUtil.tabel(
+                "Laporan Hilang Saya", "ID Temuan", "Barang Temuan", "Disimpan di");
+        private final JTable tKlaim = UiUtil.tabel(
+                "ID Klaim", "Barang", "Tanggal", "Status Klaim", "Keterangan");
+        private final JTable tKonfirmasi = UiUtil.tabel(
+                "ID Klaim", "Barang", "Tanggal", "Status");
 
         StatusHalaman() {
             JPanel ringkasan = new JPanel(new GridLayout(1, 3, 14, 0));
@@ -405,6 +411,7 @@ public class PelaporFrame extends BaseFrame {
             tabs.addTab("Laporan saya", gulungBersih(tLaporan));
             tabs.addTab("Kecocokan barang", gulungBersih(tCocok));
             tabs.addTab("Klaim saya", gulungBersih(tKlaim));
+            tabs.addTab("Konfirmasi penyerahan", gulungBersih(tKonfirmasi));
 
             Kartu kartu = new Kartu("Aktivitas dan perkembangan laporan");
             kartu.isi(tabs, BorderLayout.CENTER);
@@ -417,49 +424,109 @@ public class PelaporFrame extends BaseFrame {
 
             JPanel bawah = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
             bawah.setOpaque(false);
+
             bawah.add(Tema.utama("Lihat riwayat laporan terpilih", e -> {
                 int id = UiUtil.pilihId(this, tLaporan);
                 if (id > 0) UiUtil.tampilRiwayat(this, id);
             }));
+
+            bawah.add(Tema.aksen("Barang Sudah Diterima", e -> konfirmasi(true)));
+            bawah.add(Tema.sekunder("Barang Belum Diterima", e -> konfirmasi(false)));
             bawah.add(Tema.sekunder("Segarkan", e -> refresh()));
+
             add(bawah, BorderLayout.SOUTH);
         }
 
-        @Override public String judul() { return "Status Saya"; }
-        @Override public String subjudul() { return "Pantau laporan, hasil pencocokan, dan klaim Anda."; }
+        @Override
+        public String judul() {
+            return "Status Saya";
+        }
+
+        @Override
+        public String subjudul() {
+            return "Pantau laporan, hasil pencocokan, klaim, dan konfirmasi penyerahan barang.";
+        }
+
+        private void konfirmasi(boolean diterima) {
+            int id = UiUtil.pilihId(this, tKonfirmasi);
+
+            if (id <= 0) {
+                UiUtil.info(this, "Pilih klaim pada tab Konfirmasi penyerahan terlebih dahulu.");
+                return;
+            }
+
+            String pesan = diterima
+                    ? "Apakah barang benar-benar sudah Anda terima?"
+                    : "Laporkan bahwa barang belum Anda terima?";
+
+            int pilihan = JOptionPane.showConfirmDialog(
+                    this, pesan, "Konfirmasi penyerahan",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+
+            if (pilihan != JOptionPane.YES_OPTION) return;
+
+            UiUtil.jalankan(this, () -> {
+                if (diterima) {
+                    pelapor.konfirmasiBarangDiterima(id);
+                    UiUtil.info(this, "Penerimaan barang berhasil dikonfirmasi.");
+                } else {
+                    pelapor.laporkanBarangBelumDiterima(id);
+                    UiUtil.info(this, "Laporan belum diterima berhasil dikirim ke Admin untuk ditinjau.");
+                }
+
+                refresh();
+            });
+        }
 
         @Override
         public void refresh() {
             UiUtil.jalankan(this, () -> {
                 ArrayList<Object[]> baris = new ArrayList<>();
+
                 for (LaporanBarang l : pelapor.lihatStatus()) {
                     String ket = "-";
+
                     if (l instanceof LaporanTemuan) {
                         LaporanTemuan t = (LaporanTemuan) l;
                         ket = t.getStatusBarang() == null
-                                ? "Belum diterima di pos" : "Barang " + t.getStatusBarang();
+                                ? "Belum diterima di pos"
+                                : "Barang " + t.getStatusBarang();
                     } else if (l.isSelesai()) {
                         ket = "Selesai (barang dikembalikan)";
                     }
-                    baris.add(new Object[]{l.getIdLaporan(), l.getJenisLaporan(),
-                            l.getNamaBarang(), l.getStatusLaporan(), ket});
+
+                    baris.add(new Object[]{
+                            l.getIdLaporan(), l.getJenisLaporan(),
+                            l.getNamaBarang(), l.getStatusLaporan(), ket
+                    });
                 }
+
                 UiUtil.isi(tLaporan, baris);
                 statLaporan.setText(String.valueOf(baris.size()));
 
                 baris = new ArrayList<>();
-                for (Pencocokan p : new PencocokanService().getKecocokanPelapor(pelapor.getIdUser())) {
+
+                for (Pencocokan p :
+                        new PencocokanService().getKecocokanPelapor(pelapor.getIdUser())) {
                     LaporanBarang t = Referensi.laporan(p.getIdLaporanTemuan());
-                    baris.add(new Object[]{Referensi.ringkas(p.getIdLaporanHilang()),
-                            p.getIdLaporanTemuan(), t == null ? "-" : t.getNamaBarang(),
-                            Referensi.lokasiSimpan(p.getIdLaporanTemuan())});
+
+                    baris.add(new Object[]{
+                            Referensi.ringkas(p.getIdLaporanHilang()),
+                            p.getIdLaporanTemuan(),
+                            t == null ? "-" : t.getNamaBarang(),
+                            Referensi.lokasiSimpan(p.getIdLaporanTemuan())
+                    });
                 }
+
                 UiUtil.isi(tCocok, baris);
                 statCocok.setText(String.valueOf(baris.size()));
 
                 baris = new ArrayList<>();
-                for (Klaim k : new KlaimService().getKlaimPelapor(pelapor.getIdUser())) {
+
+                for (Klaim k :
+                        new KlaimService().getKlaimPelapor(pelapor.getIdUser())) {
                     String ket = "";
+
                     if (k.getStatusKlaim() == StatusKlaim.DISETUJUI) {
                         ket = k.isPerluTinjauUlang()
                                 ? "Menunggu peninjauan ulang Admin"
@@ -467,15 +534,36 @@ public class PelaporFrame extends BaseFrame {
                     } else if (k.getStatusKlaim() == StatusKlaim.DIBATALKAN) {
                         ket = "Dibatalkan Admin setelah peninjauan ulang";
                     }
-                    baris.add(new Object[]{k.getIdKlaim(),
-                            Referensi.ringkas(k.getIdLaporanTemuan()), k.getTanggalKlaim(),
-                            k.getStatusKlaim(), ket});
+
+                    baris.add(new Object[]{
+                            k.getIdKlaim(),
+                            Referensi.ringkas(k.getIdLaporanTemuan()),
+                            k.getTanggalKlaim(),
+                            k.getStatusKlaim(),
+                            ket
+                    });
                 }
+
                 UiUtil.isi(tKlaim, baris);
                 statKlaim.setText(String.valueOf(baris.size()));
+
+                // Daftar klaim yang menunggu konfirmasi Pelapor
+                baris = new ArrayList<>();
+
+                for (Klaim k : pelapor.lihatKonfirmasiPenyerahan()) {
+                    baris.add(new Object[]{
+                            k.getIdKlaim(),
+                            Referensi.ringkas(k.getIdLaporanTemuan()),
+                            k.getTanggalKlaim(),
+                            "MENUNGGU"
+                    });
+                }
+
+                UiUtil.isi(tKonfirmasi, baris);
             });
         }
     }
+
 
     // ---------------------------------------------------------------- Profil
     private class ProfilHalaman extends Halaman {
