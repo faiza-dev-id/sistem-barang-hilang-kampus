@@ -12,9 +12,9 @@ Aplikasi ini memiliki tiga peran pengguna, yaitu **Pelapor, Admin, dan Petugas**
 
 | Peran | Fitur |
 |-------|-------|
-| **Pelapor** | Membuat laporan barang hilang/temuan, mencari barang temuan yang tersimpan, mengajukan klaim, melihat status laporan, dan mengelola profil |
+| **Pelapor** | Membuat laporan barang hilang/temuan, mencari barang temuan yang tersimpan, mengajukan klaim, melihat status laporan, mengonfirmasi penerimaan barang, dan mengelola profil |
 | **Admin** | Memverifikasi laporan, mencocokkan barang hilang dengan barang temuan, memverifikasi dan meninjau ulang klaim, mengelola pengguna dan kategori, melihat rekap laporan, serta melihat riwayat perubahan |
-| **Petugas** | Mencatat penerimaan barang temuan dan lokasi penyimpanannya, melihat barang yang tersimpan, serta mencatat penyerahan barang kepada pemilik |
+| **Petugas** | Mencatat penerimaan barang temuan dan lokasi penyimpanannya, melihat barang yang tersimpan, serta mengajukan penyerahan barang kepada pemilik |
 
 ## Alur Program
 
@@ -48,10 +48,10 @@ Pelapor dapat mencari barang temuan yang berstatus Tersimpan, lalu mengajukan kl
 
 ### 6. Penyerahan Barang
 
-**Petugas** memeriksa identitas pengambil sebelum menyerahkan barang.
+**Petugas** mengajukan penyerahan untuk klaim yang sudah disetujui. Pelapor kemudian mengonfirmasi pada menu Status Saya (tab Konfirmasi penyerahan):
 
-- Jika identitas sesuai, barang diserahkan dan statusnya menjadi **Dikembalikan**. Laporan barang hilang milik pemilik yang cocok dinyatakan selesai.
-- Jika identitas tidak sesuai, penyerahan dibatalkan dan klaim masuk ke **peninjauan ulang Admin**. Admin dapat mempertahankan klaim (pemilik diminta datang kembali dengan identitas yang sesuai) atau membatalkannya, sehingga barang kembali berstatus Tersimpan.
+- Jika Pelapor memilih **Barang Sudah Diterima**, status barang menjadi **Dikembalikan**. Laporan barang hilang milik pemilik yang cocok dinyatakan selesai.
+- Jika Pelapor memilih **Barang Belum Diterima**, klaim masuk ke **peninjauan ulang Admin**. Admin dapat mempertahankan klaim (Petugas dapat mengajukan penyerahan kembali) atau membatalkannya, sehingga klaim menjadi **Dibatalkan** dan barang kembali berstatus Tersimpan.
 
 ### 7. Riwayat
 
@@ -60,9 +60,10 @@ Setiap perubahan penting (pembuatan laporan, verifikasi, pencocokan, penerimaan,
 ## Alur Status
 
 ```
-Laporan : Menunggu Verifikasi -> Terverifikasi / Ditolak
-Barang  : (diterima Petugas) Tersimpan -> Diklaim -> Dikembalikan
-Klaim   : Diajukan -> Disetujui / Ditolak / Dibatalkan
+Laporan    : Menunggu Verifikasi -> Terverifikasi / Ditolak
+Barang     : (diterima Petugas) Tersimpan -> Diklaim -> Dikembalikan
+Klaim      : Diajukan -> Disetujui / Ditolak / Dibatalkan
+Penyerahan : Menunggu (diajukan Petugas) -> Diterima / Belum Diterima (oleh Pelapor)
 ```
 
 ## Teknologi yang Digunakan

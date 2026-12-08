@@ -9,7 +9,7 @@ public class Klaim {
     private final String buktiKepemilikan;
     private StatusKlaim statusKlaim;
     private final LocalDate tanggalKlaim;
-    // true jika Petugas membatalkan penyerahan (identitas tidak sesuai) dan Admin belum meninjau ulang.
+    // true jika Pelapor melaporkan barang belum diterima dan Admin belum meninjau ulang.
     private boolean perluTinjauUlang;
 
     public Klaim(int idKlaim, int idLaporanTemuan, int idPelapor, String buktiKepemilikan,
@@ -32,7 +32,7 @@ public class Klaim {
     public void setujui() { this.statusKlaim = StatusKlaim.DISETUJUI; }
     public void tolak() { this.statusKlaim = StatusKlaim.DITOLAK; }
 
-    // Klaim dibatalkan Admin setelah peninjauan ulang (identitas tidak sesuai dan klaim tidak sah).
+    // Klaim dibatalkan Admin setelah peninjauan ulang (barang belum diterima dan klaim terbukti tidak sah).
     public void batalkan() {
         this.statusKlaim = StatusKlaim.DIBATALKAN;
         this.perluTinjauUlang = false;

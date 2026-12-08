@@ -43,7 +43,7 @@ public class Petugas extends User {
         return new PenyimpananService().catatPenerimaan(getIdUser(), idLaporanTemuan, lokasiPenyimpanan);
     }
 
-    // Identitas pengambil harus diperiksa dulu; hasilnya dikirim sebagai identitasSesuai.
+    // Petugas mengajukan penyerahan barang; Pelapor kemudian mengonfirmasi penerimaan.
     public void ajukanPenyerahan(int idKlaim) throws SistemException {
         new PenyimpananService().ajukanPenyerahan(
                 getIdUser(), idKlaim

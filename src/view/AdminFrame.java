@@ -219,13 +219,13 @@ public class AdminFrame extends BaseFrame {
             JPanel tengah = new JPanel(new GridLayout(2, 1, 0, 12));
             tengah.setOpaque(false);
             tengah.add(new Kartu("Klaim masuk").isi(UiUtil.gulung(tMasuk), BorderLayout.CENTER).isi(UiUtil.rataAtas(t1), BorderLayout.EAST));
-            tengah.add(new Kartu("Peninjauan ulang: Petugas membatalkan penyerahan karena identitas tidak sesuai")
+            tengah.add(new Kartu("Peninjauan ulang: Pelapor melaporkan barang belum diterima")
                     .isi(UiUtil.gulung(tTinjau), BorderLayout.CENTER).isi(UiUtil.rataAtas(t2), BorderLayout.EAST));
             add(tengah, BorderLayout.CENTER);
         }
 
         @Override public String judul() { return "Klaim"; }
-        @Override public String subjudul() { return "Periksa bukti kepemilikan dan tinjau ulang klaim bila penyerahan dibatalkan."; }
+        @Override public String subjudul() { return "Periksa bukti kepemilikan dan tinjau ulang klaim bila Pelapor melaporkan barang belum diterima."; }
 
         // Menampilkan keterangan dan foto bukti kepemilikan dalam jendela preview.
         private void lihatBukti() {
@@ -463,7 +463,7 @@ public class AdminFrame extends BaseFrame {
             if (!tetapValid && !UiUtil.konfirmasi(this, "Batalkan klaim dan kembalikan barang ke status Tersimpan?")) return;
             UiUtil.jalankan(this, () -> {
                 admin.tinjauUlangKlaim(id, tetapValid);
-                UiUtil.info(this, tetapValid ? "Klaim tetap valid. Pemilik diminta datang kembali dengan identitas sesuai."
+                UiUtil.info(this, tetapValid ? "Klaim tetap valid. Petugas dapat mengajukan penyerahan kembali."
                         : "Klaim dibatalkan. Barang kembali Tersimpan.");
                 refresh();
             });

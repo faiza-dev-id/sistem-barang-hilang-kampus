@@ -188,7 +188,7 @@ public class KlaimService {
                 riwayat.catat(
                         idTemuan,
                         "Peninjauan ulang klaim #" + idKlaim
-                                + ": klaim tetap valid, pemilik diminta datang kembali dengan identitas sesuai");
+                                + ": klaim tetap valid, Petugas dapat mengajukan penyerahan kembali");
             } else {
                 klaim.batalkan();
                 klaimDao.perbarui(klaim);
