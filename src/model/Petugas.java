@@ -48,9 +48,14 @@ public class Petugas extends User {
     }
 
     // Identitas pengambil harus diperiksa dulu; hasilnya dikirim sebagai identitasSesuai.
-    public void ajukanPenyerahan(int idKlaim) throws SistemException {
-        new PenyimpananService().ajukanPenyerahan(
-                getIdUser(), idKlaim
+    public boolean ajukanPenyerahan(
+            int idKlaim,
+            String noIdentitasPengambil
+    ) throws SistemException {
+        return new PenyimpananService().ajukanPenyerahan(
+                getIdUser(),
+                idKlaim,
+                noIdentitasPengambil
         );
     }
 }

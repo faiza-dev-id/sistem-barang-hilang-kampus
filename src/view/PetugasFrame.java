@@ -20,6 +20,7 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Color;
 import java.util.ArrayList;
+import javax.swing.JOptionPane;
 
 // Jendela Petugas: terima barang, lihat barang tersimpan, dan ajukan penyerahan barang.
 public class PetugasFrame extends BaseFrame {
@@ -319,20 +320,45 @@ public class PetugasFrame extends BaseFrame {
             int id = UiUtil.pilihId(this, tSiap);
             if (id < 0) return;
 
+            String noIdentitas = JOptionPane.showInputDialog(
+                    this,
+                    "Masukkan nomor identitas orang yang mengambil barang:"
+            );
+
+            if (noIdentitas == null) return;
+
+            noIdentitas = noIdentitas.trim();
+
+            if (noIdentitas.isEmpty()) {
+                UiUtil.info(this, "Nomor identitas wajib diisi.");
+                return;
+            }
+
             if (!UiUtil.konfirmasi(
                     this,
-                    "Ajukan penyerahan barang ini kepada Pelapor?"
+                    "Periksa kembali identitas pengambil. Lanjutkan?"
             )) {
                 return;
             }
 
-            UiUtil.jalankan(this, () -> {
-                petugas.ajukanPenyerahan(id);
+            final String identitas = noIdentitas;
 
-                UiUtil.info(
-                        this,
-                        "Pengajuan berhasil. Menunggu konfirmasi Pelapor."
-                );
+            UiUtil.jalankan(this, () -> {
+                boolean sesuai = petugas.ajukanPenyerahan(id, identitas);
+
+                if (sesuai) {
+                    UiUtil.info(
+                            this,
+                            "Identitas sesuai. Pengajuan berhasil dikirim. "
+                                    + "Menunggu konfirmasi Pelapor."
+                    );
+                } else {
+                    UiUtil.info(
+                            this,
+                            "Identitas tidak sesuai. Penyerahan dibatalkan "
+                                    + "dan kasus dikirim untuk ditinjau Admin."
+                    );
+                }
 
                 refresh();
             });

@@ -141,15 +141,21 @@ public class PenyimpananService {
 
     // Petugas hanya mengajukan penyerahan.
     // Status barang belum berubah menjadi DIKEMBALIKAN.
-    public void ajukanPenyerahan(
+    // Memeriksa identitas sebelum mengajukan penyerahan.
+    public boolean ajukanPenyerahan(
             int idPetugas,
-            int idKlaim) throws SistemException {
+            int idKlaim,
+            String noIdentitasPengambil
+    ) throws SistemException {
+
+        String identitasBersih = Validasi.wajib(
+                noIdentitasPengambil,
+                "Nomor identitas pengambil"
+        );
 
         try (Sesi sesi = Sesi.transaksi()) {
-
             Connection c = sesi.koneksi();
 
-            // Memastikan pengguna yang melakukan proses adalah Petugas.
             User petugas = new PenggunaDao(c).cariById(idPetugas);
 
             if (petugas == null || petugas.getPeran() != Peran.PETUGAS) {
@@ -158,7 +164,6 @@ public class PenyimpananService {
                 );
             }
 
-            // Memeriksa klaim.
             KlaimDao klaimDao = new KlaimDao(c);
             Klaim klaim = klaimDao.cariById(idKlaim);
 
@@ -170,33 +175,55 @@ public class PenyimpananService {
 
             if (klaim.getStatusKlaim() != StatusKlaim.DISETUJUI
                     || klaim.isPerluTinjauUlang()) {
-
                 throw new AturanBisnisException(
                         "Klaim belum dapat diserahkan"
                 );
             }
 
-            // Memeriksa barang temuan.
-            int idTemuan = klaim.getIdLaporanTemuan();
+            // Mengambil identitas Pelapor dari database.
+            User pelapor = new PenggunaDao(c).cariById(
+                    klaim.getIdPelapor()
+            );
 
-            LaporanDao laporanDao = new LaporanDao(c);
-            LaporanBarang laporan = laporanDao.cariById(idTemuan);
-
-            if (!(laporan instanceof LaporanTemuan)) {
+            if (pelapor == null) {
                 throw new DataTidakDitemukanException(
-                        "Barang temuan tidak ditemukan"
+                        "Data Pelapor tidak ditemukan"
                 );
             }
 
-            LaporanTemuan temuan = (LaporanTemuan) laporan;
+            String identitasAkun = pelapor.getNoIdentitas();
 
-            if (temuan.getStatusBarang() != StatusBarang.DIKLAIM) {
+            boolean identitasSesuai = identitasAkun != null
+                    && identitasAkun.trim().equals(identitasBersih);
+
+            // Jika identitas tidak cocok, batalkan dan laporkan ke Admin.
+            if (!identitasSesuai) {
+                klaim.tandaiPerluTinjauUlang();
+                klaimDao.perbarui(klaim);
+
+                new RiwayatDao(c).catat(
+                        klaim.getIdLaporanTemuan(),
+                        "Penyerahan dibatalkan oleh Petugas karena "
+                                + "identitas pengambil tidak sesuai. "
+                                + "Menunggu peninjauan Admin."
+                );
+
+                sesi.commit();
+                return false;
+            }
+
+            // Memastikan barang siap diserahkan.
+            LaporanBarang laporan = new LaporanDao(c).cariById(
+                    klaim.getIdLaporanTemuan()
+            );
+
+            if (!(laporan instanceof LaporanTemuan temuan)
+                    || temuan.getStatusBarang() != StatusBarang.DIKLAIM) {
                 throw new AturanBisnisException(
                         "Barang belum siap diserahkan"
                 );
             }
 
-            // Memastikan belum ada pengajuan sebelumnya.
             KonfirmasiPenyerahanDao konfirmasiDao =
                     new KonfirmasiPenyerahanDao(c);
 
@@ -206,18 +233,17 @@ public class PenyimpananService {
                 );
             }
 
-            // Menyimpan pengajuan dengan status MENUNGGU.
             konfirmasiDao.buat(idKlaim, idPetugas);
 
-            // Mencatat aktivitas Petugas.
             new RiwayatDao(c).catat(
-                    idTemuan,
-                    "Petugas " + petugas.getNama()
-                            + " mengajukan penyerahan barang. "
+                    klaim.getIdLaporanTemuan(),
+                    "Identitas pengambil sesuai dengan data Pelapor. "
+                            + "Petugas mengajukan penyerahan. "
                             + "Menunggu konfirmasi Pelapor."
             );
 
             sesi.commit();
+            return true;
         }
     }
 }
